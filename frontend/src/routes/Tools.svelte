@@ -1,12 +1,9 @@
 <script lang="ts">
   // «Свободные кабинеты» screen.
   //
-  // The teacher/room/class search now lives inside the per-kind lists (see
-  // `routes/Home.svelte`), so this screen hosts only the free-rooms tool:
-  // `client.getFreeRooms` for an inline-selected lesson. The lesson is picked
-  // with a selector, never `window.prompt`.
-  //
-  // Dates come from the server-today store, never the browser clock.
+  // The teacher/room/class search lives inside the per-kind lists, so this
+  // screen hosts only the free-rooms tool: `client.getFreeRooms` for an
+  // inline-selected lesson. Dates come from the server-today store.
   import {
     api as defaultApi,
     selection as defaultSelection,
@@ -19,6 +16,7 @@
   } from '../lib';
   import FreeRooms from '../components/FreeRooms.svelte';
   import StateNotice from '../components/StateNotice.svelte';
+  import Icon from '../components/Icon.svelte';
 
   interface Props {
     client?: ScheduleApiClient;
@@ -67,11 +65,15 @@
 </script>
 
 <section class="tools">
-  <button type="button" class="back nika-btn nika-btn-light" aria-label="К списку" onclick={() => onBack?.()}>
-    ← к списку
-  </button>
-
-  <h2>Свободные кабинеты</h2>
+  <header class="tools-head">
+    <button type="button" class="back" aria-label="К списку" onclick={() => onBack?.()}>
+      <Icon name="arrow-left" size={18} />
+      <span>К списку</span>
+    </button>
+    <div class="tools-title">
+      <h2>Свободные кабинеты</h2>
+    </div>
+  </header>
 
   {#if !selection.schoolId}
     <StateNotice title="Школа не выбрана" detail="Сначала выберите школу в списке." />
@@ -89,18 +91,56 @@
 
 <style>
   .tools {
+    display: grid;
+    gap: var(--space-4);
     text-align: left;
   }
 
+  .tools-head {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+  }
+
   .back {
-    margin: 0 0 var(--space-3);
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-height: 2.5rem;
+    padding: 0 var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-pill);
+    background: var(--color-surface);
+    color: var(--color-muted);
     font-size: var(--text-sm);
+    font-weight: 550;
+    cursor: pointer;
+    transition:
+      background 0.15s ease,
+      border-color 0.15s ease;
+  }
+
+  .back:hover {
+    border-color: var(--color-border-strong);
+    background: var(--color-surface-2);
+  }
+
+  .tools-title {
+    display: grid;
+    gap: 2px;
   }
 
   h2 {
+    margin: 0;
     font-size: var(--text-2xl);
     font-weight: 700;
     letter-spacing: -0.02em;
-    margin: 0 0 var(--space-5);
+    line-height: 1.15;
+  }
+
+  @media (max-width: 480px) {
+    .tools-head {
+      flex-direction: column;
+    }
   }
 </style>

@@ -1,13 +1,5 @@
 <script lang="ts">
-  // Landing screen (initial view) — the original Nikasoft home.
-  //
-  //   * quick school-number buttons (the school switcher — the selected
-  //     school's name and «Обновлено» live in the app header);
-  //   * the selected school's city, when known;
-  //   * large section buttons «Классы» / «Учителя» / «Кабинеты» (→ per-kind
-  //     list); the «Школьный сайт» link lives in the app header (Task 4);
-  //   * favorites of ALL kinds as cards: a tappable header (star + name + kind,
-  //     × removes) over a per-favorite «Сейчас» summary.
+  // Landing screen — a calm dashboard for the selected school.
   import {
     api as defaultApi,
     selection as defaultSelection,
@@ -26,6 +18,7 @@
   } from '../lib';
   import FavoriteSummary from '../components/FavoriteSummary.svelte';
   import StateNotice from '../components/StateNotice.svelte';
+  import Icon from '../components/Icon.svelte';
 
   interface Props {
     client?: ScheduleApiClient;
@@ -98,20 +91,42 @@
       favorites.remove(selection.schoolId, kind, name);
     }
   }
+
+  const sections = [
+    { kind: 'class' as const, label: 'Классы', icon: 'graduation' as const, hint: 'По параллелям' },
+    { kind: 'teacher' as const, label: 'Учителя', icon: 'users' as const, hint: 'По алфавиту' },
+    { kind: 'room' as const, label: 'Кабинеты', icon: 'door' as const, hint: 'По номерам' },
+  ];
 </script>
 
 <section class="home">
   {#if schoolsResource.status === 'error'}
     <StateNotice tone="error" title="Ошибка загрузки школ" detail={schoolsResource.error ?? ''} />
   {:else if schoolsResource.status === 'loading' || schoolsResource.status === 'idle'}
-    <p role="status">Загрузка…</p>
+    <div class="loading-card" role="status">
+      <span class="visually-hidden">Загрузка…</span>
+      <span class="skeleton skeleton-title"></span>
+      <span class="skeleton skeleton-line"></span>
+    </div>
   {:else if schoolsResource.data}
+    <div class="intro">
+      <p class="eyebrow">{today.today ? `Сегодня, ${today.today}` : 'Сегодня'}</p>
+      <h2 class="intro-title">Ваше расписание</h2>
+      <p class="intro-sub">
+        {#if selectedSchool}
+          Быстрый доступ к урокам, учителям и кабинетам
+        {:else}
+          Выберите школу, чтобы начать
+        {/if}
+      </p>
+    </div>
+
     {#if schoolChoices.length > 0}
       <nav class="school-quick" aria-label="Быстрый выбор школы">
         {#each schoolChoices as choice (choice.id)}
           <button
             type="button"
-            class="school-number nika-btn nika-btn-light"
+            class="school-number"
             class:is-active={choice.id === selection.schoolId}
             aria-pressed={choice.id === selection.schoolId}
             title={choice.name}
@@ -132,20 +147,26 @@
     {:else}
       {#if favoriteItems.length > 0}
         <section class="favorites" aria-labelledby="favorites-heading">
-          <h3 id="favorites-heading">Избранное</h3>
+          <div class="section-head">
+            <h3 id="favorites-heading">Избранное</h3>
+            <span class="count">{favoriteItems.length}</span>
+          </div>
           <ul class="favorite-list">
             {#each favoriteItems as favorite (favorite.kind + '|' + favorite.name)}
               <li class="favorite-card">
                 <div class="favorite-header">
                   <button
                     type="button"
-                    class="favorite-open nika-btn nika-btn-light"
+                    class="favorite-open"
                     aria-label={`Открыть расписание: ${favorite.name}`}
                     onclick={() => onOpenEntity?.(favorite.kind, favorite.name)}
                   >
-                    <span class="star" aria-hidden="true">★</span>
+                    <span class="favorite-icon" aria-hidden="true">
+                      <Icon name="star" size={18} filled />
+                    </span>
                     <span class="favorite-name">{favorite.name}</span>
                     <span class="favorite-kind">{KIND_LABELS[favorite.kind]}</span>
+                    <Icon name="chevron-right" size={18} />
                   </button>
                   <button
                     type="button"
@@ -153,7 +174,7 @@
                     aria-label={`Удалить из избранного: ${favorite.name}`}
                     onclick={() => removeFavorite(favorite.kind, favorite.name)}
                   >
-                    ×
+                    <Icon name="x" size={17} />
                   </button>
                 </div>
                 <FavoriteSummary
@@ -170,30 +191,24 @@
       {/if}
 
       <nav class="sections" aria-label="Разделы">
-        <button
-          type="button"
-          class="section-btn nika-btn nika-btn-blue"
-          data-section="class"
-          onclick={() => onOpenList?.('class')}
-        >
-          Классы
-        </button>
-        <button
-          type="button"
-          class="section-btn nika-btn nika-btn-blue"
-          data-section="teacher"
-          onclick={() => onOpenList?.('teacher')}
-        >
-          Учителя
-        </button>
-        <button
-          type="button"
-          class="section-btn nika-btn nika-btn-blue"
-          data-section="room"
-          onclick={() => onOpenList?.('room')}
-        >
-          Кабинеты
-        </button>
+        {#each sections as section (section.kind)}
+          <button
+            type="button"
+            class="section-btn"
+            data-section={section.kind}
+            aria-label={section.label}
+            onclick={() => onOpenList?.(section.kind)}
+          >
+            <span class="section-icon" aria-hidden="true">
+              <Icon name={section.icon} size={22} />
+            </span>
+            <span class="section-copy">
+              <span class="section-label">{section.label}</span>
+              <span class="section-hint">{section.hint}</span>
+            </span>
+            <Icon name="chevron-right" size={18} />
+          </button>
+        {/each}
       </nav>
     {/if}
   {/if}
@@ -204,130 +219,312 @@
     text-align: left;
   }
 
-  /* Quick school-number buttons: compact pills that wrap on narrow screens. */
+  .intro {
+    margin: 2px 0 18px;
+  }
+
+  .intro-title {
+    margin-top: 4px;
+    font-size: clamp(1.5rem, 4vw, 2rem);
+    font-weight: 800;
+    letter-spacing: -0.04em;
+  }
+
+  .intro-sub {
+    margin-top: 4px;
+    color: var(--color-muted);
+    font-size: var(--text-sm);
+  }
+
+  .loading-card {
+    display: grid;
+    gap: 12px;
+    padding: 22px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+  }
+
+  .skeleton {
+    display: block;
+    height: 16px;
+    border-radius: 8px;
+    background: linear-gradient(
+      90deg,
+      var(--color-surface-2),
+      var(--color-surface-3),
+      var(--color-surface-2)
+    );
+    background-size: 200% 100%;
+    animation: shimmer 1.4s ease infinite;
+  }
+
+  .skeleton-title {
+    width: 42%;
+    height: 24px;
+  }
+
+  .skeleton-line {
+    width: 72%;
+  }
+
+  @keyframes shimmer {
+    to {
+      background-position: -200% 0;
+    }
+  }
+
   .school-quick {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-2);
-    margin: 0 0 var(--space-5);
+    gap: 8px;
+    margin: 0 0 12px;
+    padding: 10px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-xs);
   }
 
   .school-number {
     min-width: 44px;
-    padding: var(--space-2) var(--space-3);
-    font-size: var(--text-base);
+    min-height: 40px;
+    padding: 8px 14px;
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    background: var(--color-surface-2);
+    color: var(--color-text);
+    font-size: var(--text-sm);
+    font-weight: 700;
+    transition: background-color 0.15s ease, border-color 0.15s ease,
+      color 0.15s ease;
   }
 
-  /* The active school is a single solid accent fill (no gradient/gloss), so it
-     reads the same across every skin. Inactive buttons stay light. */
+  .school-number:hover {
+    border-color: var(--color-border-strong);
+    background: var(--color-surface-3);
+  }
+
   .school-number.is-active {
-    background: var(--color-accent);
-    background-image: none;
     border-color: var(--color-accent);
+    background: var(--color-accent);
     color: var(--color-accent-contrast);
-    text-shadow: none;
+    box-shadow: 0 5px 14px color-mix(in srgb, var(--color-accent) 25%, transparent);
   }
 
   .school-city {
-    margin: 0 0 var(--space-5);
-    font-size: var(--text-sm);
+    margin: 0 0 22px;
+    padding-left: 2px;
     color: var(--color-muted);
+    font-size: var(--text-sm);
   }
 
-  h3 {
+  .section-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .section-head h3 {
     font-size: var(--text-lg);
-    margin: 0 0 var(--space-3);
+    font-weight: 750;
+  }
+
+  .count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 7px;
+    border-radius: var(--radius-pill);
+    background: var(--color-surface-3);
+    color: var(--color-muted);
+    font-size: 0.6875rem;
+    font-weight: 700;
   }
 
   .favorites {
-    margin-bottom: var(--space-5);
+    margin-bottom: 24px;
   }
 
-  /* Favorites: cards — a tappable header over a per-favorite «Сейчас» summary. */
   .favorite-list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
     display: grid;
-    gap: var(--space-3);
+    gap: 10px;
   }
 
   .favorite-card {
+    overflow: hidden;
+    padding: 6px;
     border: 1px solid var(--color-border);
-    border-radius: var(--nika-radius);
+    border-radius: var(--radius-lg);
     background: var(--color-surface);
-    box-shadow: var(--nika-shadow);
-    padding: var(--space-3);
+    box-shadow: var(--shadow-xs);
   }
 
   .favorite-header {
     display: flex;
-    align-items: stretch;
-    gap: var(--space-1);
-    margin-bottom: var(--space-3);
+    align-items: center;
+    gap: 4px;
   }
 
   .favorite-open {
+    display: flex;
+    align-items: center;
+    gap: 10px;
     flex: 1;
-    justify-content: flex-start;
+    min-width: 0;
+    min-height: 44px;
+    padding: 7px 8px;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--color-text);
     text-align: left;
+    transition: background-color 0.15s ease;
   }
 
-  .star {
-    color: var(--nika-btn-yellow-bg);
-    font-size: var(--text-lg);
-    line-height: 1;
-    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.15);
+  .favorite-open:hover {
+    background: var(--color-surface-2);
+  }
+
+  .favorite-icon {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    flex: none;
+    border-radius: 11px;
+    background: #fff5dc;
+    color: #e0a117;
+  }
+
+  :global([data-theme='dark']) .favorite-icon,
+  :global([data-skin='dark']) .favorite-icon,
+  :global([data-skin='youth']) .favorite-icon {
+    background: #3a3118;
+    color: #f8c95b;
   }
 
   .favorite-name {
     flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    font-size: var(--text-base);
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .favorite-kind {
+    flex: none;
+    color: var(--color-subtle);
     font-size: var(--text-xs);
-    color: var(--color-muted);
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
+    font-weight: 600;
   }
 
   .favorite-remove {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 44px;
-    min-height: 44px;
-    padding: 0 var(--space-2);
-    border: 1px solid var(--color-border);
-    border-radius: var(--nika-radius);
-    background: var(--color-surface);
-    color: var(--color-cancel);
-    font-size: var(--text-lg);
-    line-height: 1;
-    cursor: pointer;
-    box-shadow: var(--nika-shadow);
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    flex: none;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--color-subtle);
+    transition: background-color 0.15s ease, color 0.15s ease;
   }
 
   .favorite-remove:hover {
     background: var(--color-cancel-soft);
+    color: var(--color-cancel);
   }
 
-  /* Home menu: «Классы» and «Учителя» sit side by side (spec §2); «Кабинеты»
-     spans both columns on its own row. Stays within the 40rem layout width. */
-  /* Three quick sections share one row; they stay within the 40rem layout. */
   .sections {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: var(--space-3);
-    margin: var(--space-4) 0;
+    gap: 10px;
+    margin: 4px 0 8px;
   }
 
   .section-btn {
-    font-size: var(--text-lg);
-    padding: var(--space-4) var(--space-2);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    min-height: 68px;
+    padding: 14px 16px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    color: var(--color-text);
+    text-align: left;
+    box-shadow: var(--shadow-xs);
+    transition: border-color 0.15s ease, transform 0.15s ease,
+      background-color 0.15s ease;
   }
 
-  [role='status'] {
-    color: var(--color-muted);
+  .section-btn:hover {
+    border-color: var(--color-accent);
+    background: var(--color-surface-2);
+  }
+
+  .section-btn:active {
+    transform: scale(0.995);
+  }
+
+  .section-icon {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    flex: none;
+    border-radius: 14px;
+    background: var(--color-accent-soft);
+    color: var(--color-accent);
+  }
+
+  .section-copy {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    gap: 1px;
+  }
+
+  .section-label {
+    font-size: var(--text-base);
+    font-weight: 700;
+  }
+
+  .section-hint {
+    color: var(--color-subtle);
+    font-size: var(--text-xs);
+  }
+
+  .section-btn > :global(svg) {
+    color: var(--color-subtle);
+  }
+
+  @media (min-width: 620px) {
+    .sections {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .section-btn {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 12px;
+      min-height: 136px;
+      padding: 18px;
+    }
+
+    .section-btn > :global(svg) {
+      display: none;
+    }
+
+    .section-copy {
+      margin-top: auto;
+    }
   }
 </style>

@@ -23,7 +23,7 @@
   }: Props = $props();
 
   // A hero card per day would be odd in a week grid, so `nownext` falls back to
-  // the cards list for each day (the week has no single "current" lesson).
+  // the cards list for each day.
   const perDayView = $derived(view === 'nownext' ? 'cards' : view);
 </script>
 
@@ -35,12 +35,25 @@
 
 <style>
   .week {
-    display: block;
+    display: grid;
+    gap: var(--space-4);
   }
 
-  /* Thin divider between stacked days; the first day needs no rule. */
-  .week :global(.day + .day) {
-    border-top: 1px solid var(--color-border);
-    padding-top: var(--space-4);
+  .week :global(.day) {
+    margin-bottom: 0;
+    padding: var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+  }
+
+  .week :global(.day h3) {
+    margin-bottom: var(--space-3);
+  }
+
+  @media (max-width: 480px) {
+    .week :global(.day) {
+      padding: var(--space-3);
+    }
   }
 </style>

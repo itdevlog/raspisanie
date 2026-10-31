@@ -3,15 +3,9 @@
   // alternative layouts so the best one can be picked before touching the real
   // Schedule screen.
   //
-  // Data: the currently selected entity's day (selection + client.getDay) when
-  // available; otherwise the built-in {@link SAMPLE_DAY} (school_133-shaped:
-  // 6–7 lessons, a split group, a substitution, a cancellation, a method hour).
-  // The page always renders, even with no school selected.
-  //
-  // Each layout is rendered through the SAME components the real Schedule screen
-  // uses ({@link ScheduleBody}), so the preview can never drift from the live
-  // screen. `chrome={false}` hides the day heading/notices that the section
-  // captions already convey.
+  // Data: the currently selected entity's day when available; otherwise the
+  // built-in {@link SAMPLE_DAY}. The page always renders, even with no school
+  // selected.
   import {
     api as defaultApi,
     selection as defaultSelection,
@@ -25,6 +19,7 @@
   } from '../lib';
   import ScheduleBody from '../components/schedule/ScheduleBody.svelte';
   import StateNotice from '../components/StateNotice.svelte';
+  import Icon from '../components/Icon.svelte';
 
   interface Props {
     client?: ScheduleApiClient;
@@ -51,9 +46,6 @@
     emptyReal?: boolean;
   }
 
-  // The day to preview. Falls back to the sample when nothing is selected, the
-  // real load fails, or the real day has no lessons (weekend/vacation), so the
-  // comparison always has data to render.
   const previewResource = createAsync<Preview>(async () => {
     const schoolId = selection.schoolId;
     const name = selection.name;
@@ -85,16 +77,16 @@
 </script>
 
 <section class="variants">
-  <button
-    type="button"
-    class="back nika-btn nika-btn-light"
-    aria-label="Назад"
-    onclick={() => onBack?.()}
-  >
-    ← назад
-  </button>
+  <header class="variants-head">
+    <button type="button" class="back" aria-label="Назад" onclick={() => onBack?.()}>
+      <Icon name="arrow-left" size={18} />
+      <span>Назад</span>
+    </button>
+    <div class="variants-title">
+      <h2>Варианты расписания</h2>
+    </div>
+  </header>
 
-  <h2>Варианты расписания</h2>
   <p class="intro">
     Один и тот же день в четырёх оформлениях — выберите самый удобный. Вид можно выбрать в настройках
     («Вид расписания»), экран расписания использует его сразу.
@@ -110,30 +102,38 @@
     />
   {/if}
 
-  <!-- 1. Cards — time column + strong subject, muted teacher, room chip. -->
   <section class="variant" data-variant="cards">
-    <h3>1. Карточки</h3>
+    <div class="variant-head">
+      <span class="variant-num">1</span>
+      <h3>1. Карточки</h3>
+    </div>
     <p class="caption">Каждый урок — отдельная карточка: слева время, справа предмет.</p>
     <ScheduleBody {day} kind={day.kind} view="cards" {strikeoutFreeLsn} chrome={false} />
   </section>
 
-  <!-- 2. Table — dense, aligned columns. -->
   <section class="variant" data-variant="table">
-    <h3>2. Таблица</h3>
+    <div class="variant-head">
+      <span class="variant-num">2</span>
+      <h3>2. Таблица</h3>
+    </div>
     <p class="caption">Плотные выровненные столбцы — удобно быстро просматривать.</p>
     <ScheduleBody {day} kind={day.kind} view="table" {strikeoutFreeLsn} chrome={false} />
   </section>
 
-  <!-- 3. Timeline — a vertical time gutter with visible gaps. -->
   <section class="variant" data-variant="timeline">
-    <h3>3. Таймлайн</h3>
+    <div class="variant-head">
+      <span class="variant-num">3</span>
+      <h3>3. Таймлайн</h3>
+    </div>
     <p class="caption">Вертикальная шкала времени: пустые промежутки видны как разрывы.</p>
     <ScheduleBody {day} kind={day.kind} view="timeline" {strikeoutFreeLsn} chrome={false} />
   </section>
 
-  <!-- 4. Now / next — a hero card for the current/next lesson + the rest. -->
   <section class="variant" data-variant="now-next">
-    <h3>4. Сейчас / далее</h3>
+    <div class="variant-head">
+      <span class="variant-num">4</span>
+      <h3>4. Сейчас / далее</h3>
+    </div>
     <p class="caption">Крупная карточка ближайшего урока, остальные — компактным списком.</p>
     <ScheduleBody {day} kind={day.kind} view="nownext" {strikeoutFreeLsn} chrome={false} />
   </section>
@@ -141,45 +141,105 @@
 
 <style>
   .variants {
+    display: grid;
+    gap: var(--space-4);
     text-align: left;
   }
 
+  .variants-head {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+  }
+
   .back {
-    margin: 0 0 var(--space-3);
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-height: 2.5rem;
+    padding: 0 var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-pill);
+    background: var(--color-surface);
+    color: var(--color-muted);
     font-size: var(--text-sm);
+    font-weight: 550;
+    cursor: pointer;
+  }
+
+  .back:hover {
+    border-color: var(--color-border-strong);
+    background: var(--color-surface-2);
+  }
+
+  .variants-title {
+    display: grid;
+    gap: 2px;
   }
 
   h2 {
-    font-size: var(--text-xl);
-    font-weight: bold;
-    text-transform: uppercase;
-    letter-spacing: 0.02em;
-    margin: 0 0 var(--space-2);
+    margin: 0;
+    font-size: var(--text-2xl);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
   }
 
   .intro {
-    margin: 0 0 var(--space-4);
-    font-size: var(--text-sm);
+    margin: 0;
+    max-width: 44rem;
     color: var(--color-muted);
+    font-size: var(--text-sm);
+    line-height: 1.6;
   }
 
   .variant {
-    margin: 0 0 var(--space-6);
-    padding-top: var(--space-2);
+    display: grid;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
   }
 
-  .variant > h3 {
-    margin: 0 0 var(--space-1);
-    font-size: var(--text-lg);
-    font-weight: bold;
+  .variant-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .variant-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 50%;
+    background: var(--color-accent-soft);
     color: var(--color-accent);
-    border-bottom: 2px solid var(--color-accent);
-    padding-bottom: var(--space-1);
+    font-size: var(--text-xs);
+    font-weight: 700;
+  }
+
+  .variant > .variant-head h3 {
+    margin: 0;
+    font-size: var(--text-lg);
+    font-weight: 650;
   }
 
   .caption {
-    margin: 0 0 var(--space-3);
-    font-size: var(--text-xs);
+    margin: 0;
     color: var(--color-muted);
+    font-size: var(--text-sm);
+  }
+
+  @media (max-width: 480px) {
+    .variants-head {
+      flex-direction: column;
+    }
+
+    .variant {
+      padding: var(--space-3);
+    }
   }
 </style>

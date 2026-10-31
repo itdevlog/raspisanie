@@ -1,6 +1,7 @@
 <script lang="ts">
-  // W39 favorite toggle. Purely presentational: the parent owns the favorites
-  // store and decides what entity the button refers to.
+  // Presentational favorite toggle; the parent owns the favorites store.
+  import Icon from './Icon.svelte';
+
   interface Props {
     /** Whether the entity is currently saved. */
     active: boolean;
@@ -17,22 +18,53 @@
 
 <button
   type="button"
-  class="favorite nika-btn nika-btn-yellow"
+  class="favorite"
   class:active
   aria-pressed={active}
   aria-label={ariaLabel}
   onclick={onToggle}
 >
-  <span class="star" aria-hidden="true">{active ? '★' : '☆'}</span>
-  {active ? 'В избранном' : 'В избранное'}
+  <span class="star" aria-hidden="true"><Icon name="star" size={18} filled={active} /></span>
+  <span>{active ? 'В избранном' : 'В избранное'}</span>
 </button>
 
 <style>
   .favorite {
-    margin-top: var(--space-4);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 44px;
+    padding: 9px 14px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font-size: var(--text-sm);
+    font-weight: 650;
+    transition: border-color 0.15s ease, background-color 0.15s ease,
+      color 0.15s ease;
+  }
+
+  .favorite:hover {
+    border-color: var(--color-border-strong);
+    background: var(--color-surface-2);
+  }
+
+  .favorite.active {
+    border-color: transparent;
+    background: #fff5dc;
+    color: #9a6700;
+  }
+
+  :global([data-theme='dark']) .favorite.active,
+  :global([data-skin='dark']) .favorite.active,
+  :global([data-skin='youth']) .favorite.active {
+    background: #3a3118;
+    color: #f8c95b;
   }
 
   .star {
-    margin-right: var(--space-1);
+    display: inline-flex;
   }
 </style>

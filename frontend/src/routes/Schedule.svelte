@@ -1,18 +1,5 @@
 <script lang="ts">
-  // W20 Schedule screen.
-  // Layout:
-  //   * period tabs: Сегодня / Завтра / Неделя (dates derived from the server
-  //     today, never the browser clock);
-  //   * entity tabs + name picker: класс / учитель / кабинет;
-  //   * body: a {@link DayView} or {@link WeekView}.
-  //
-  // All data comes from the injected client; the today store is the source of
-  // "сегодня"/"завтра". Search and free-rooms screens are W21.
-  //
-  // W22 adds:
-  //   * a `pinnedDate` prop: when a share link carries `?date=`, the day view
-  //     opens that date instead of the server's today;
-  //   * a «Поделиться» action building the same URL scheme as W16.
+  // Schedule screen: period tabs, day/week/month views, entity actions.
   import {
     api as defaultApi,
     selection as defaultSelection,
@@ -51,6 +38,7 @@
   } from '../lib';
   import FavoriteButton from '../components/FavoriteButton.svelte';
   import OpenInTelegram from '../components/OpenInTelegram.svelte';
+  import Icon from '../components/Icon.svelte';
   import { untrack } from 'svelte';
   import PeriodTabs, { type Period } from '../components/PeriodTabs.svelte';
   import DayView from '../components/DayView.svelte';
@@ -128,42 +116,22 @@
 
   let period = $state<Period>('today');
   // Day cursor: offset from the baseline (server today, or a pinned share date).
-  // «Сегодня» = 0, «Завтра» = 1; swiping left/right moves it freely, so a
-  // negative offset browses past days.
   let dayOffset = $state(0);
-  // W38 fix: `weekOffset` is mutable now that prev/next controls exist; the API
-  // accepts `offset` in -2..2.
   let weekOffset = $state(0);
   const WEEK_OFFSET_MIN = -2;
   const WEEK_OFFSET_MAX = 2;
-  // W41 fix (minor): a calendar day outside a teaching period would make
-  // `get_day` raise `PeriodNotFoundError` (422). Track it so we can show a
-  // graceful notice instead of a load error.
   let noPeriodDate = $state<string | null>(null);
-  // Month cursor for the calendar tab; initialised from the *server* today (never
-  // the browser clock) and then moved by the prev/next controls.
   let monthCursor = $state<{ year: number; month: number } | null>(null);
-  // A share link may pin a date; switching period tabs clears it and falls back
-  // to the server today. Synced from the prop via an effect.
   let shareDate = $state<string | null>(null);
   let shareNotice = $state<string | null>(null);
 
-  // W23: push opt-in state + offline connectivity.
-  // `untrack` keeps the test-only `pushInitiallyOn` seam from being captured as
-  // a reactive dependency (it is only read once, at init).
   let pushState = $state<'idle' | 'busy' | 'on'>(untrack(() => pushInitiallyOn) ? 'on' : 'idle');
   let pushNotice = $state<string | null>(null);
   let online = $state(true);
   let fromCache = $state(false);
 
-  // The day cursor's baseline: a pinned share date wins, otherwise server today.
   const dayBase = $derived(shareDate ?? today.today);
-  // The date actually shown in day mode, derived from the baseline + offset.
   const dayDate = $derived(dayBase ? addDays(dayBase, dayOffset) : null);
-  // Which period tab is highlighted. In day mode it tracks the cursor, so
-  // «Сегодня»/«Завтра» are active only at offsets 0/1; any other offset leaves
-  // neither day tab selected while the day pane stays visible. Week/month mode
-  // highlights their own tab.
   const activeTab = $derived<Period | null>(
     period === 'week' || period === 'month'
       ? period
@@ -174,16 +142,11 @@
           : null,
   );
 
-  // Seed the day cursor from a pinned share date. A new pin (deep link) resets
-  // the cursor to that date; swiping does not touch `pinnedDate`, so it is not
-  // reset by the user's own navigation.
   $effect(() => {
     shareDate = pinnedDate;
     dayOffset = 0;
   });
 
-  // Track connectivity for the offline indicator; fires once with the current
-  // value and again on every online/offline event.
   $effect(() => {
     if (!connectivity) {
       return;
@@ -193,7 +156,6 @@
     });
   });
 
-  // Track the SW's "served from TTL cache" signal (offline/stale schedule).
   $effect(() => {
     const container = typeof navigator === 'undefined' ? undefined : navigator.serviceWorker;
     return watchServiceWorkerCache(container, (value) => {
@@ -201,9 +163,6 @@
     });
   });
 
-  // Day payload for the current day cursor; unused for week/month. A date
-  // pinned by a share link (`?date=`) seeds the cursor, otherwise the server's
-  // today is the baseline.
   const dayResource = createAsync<DaySchedule>(async () => {
     const schoolId = selection.schoolId;
     const name = selection.name;
@@ -217,9 +176,6 @@
     return client.getDay(schoolId, selection.kind, name, date);
   });
 
-  // Server current/next hint for the «Сейчас / далее» layout. Loaded only when
-  // that layout is active in day mode; a failure is non-fatal — the layout then
-  // degrades to featuring the first lesson.
   const nowResource = createAsync<NowResponse>(async () => {
     const schoolId = selection.schoolId;
     const name = selection.name;
@@ -230,7 +186,6 @@
     return client.getNow(schoolId, selection.kind, name, date);
   });
 
-  // Week payload (Mon–Fri).
   const weekResource = createAsync<WeekScheduleResponse>(async () => {
     const schoolId = selection.schoolId;
     const name = selection.name;
@@ -240,7 +195,6 @@
     return client.getWeek(schoolId, selection.kind, name, weekOffset);
   });
 
-  // Month-calendar payload for the active month cursor.
   const calendarResource = createAsync<CalendarResponse>(async () => {
     const schoolId = selection.schoolId;
     const name = selection.name;
@@ -257,8 +211,6 @@
     }`,
   );
 
-  // Seed the month cursor from the server today exactly once; user navigation
-  // afterwards must not be reset by a later reload.
   $effect(() => {
     if (monthCursor === null && today.isLoaded) {
       const parsed = parseRuDate(today.today);
@@ -268,19 +220,14 @@
     }
   });
 
-  // Reload today from the server so "сегодня" is authoritative on entry.
   $effect(() => {
     if (!today.isLoaded) {
       void today.load().catch(() => {
-        // Failure is non-fatal: the day effect simply stays idle and the UI
-        // shows its loading/error state once a date is available.
+        // Failure is non-fatal.
       });
     }
   });
 
-  // Load the payload for the current period. Split into two effects so only the
-  // relevant resource is touched and the week offset is respected. A pinned
-  // share date is standalone data, so it does not wait for the server today.
   $effect(() => {
     void bodyKey;
     if (period === 'month') {
@@ -294,9 +241,6 @@
     }
   });
 
-  // Every day layout highlights the current/next lesson, so fetch the server's
-  // `/now` hint in day mode (today/tomorrow) regardless of the chosen layout. A
-  // failed load leaves `nowHint` null and nothing is highlighted.
   const nowKey = $derived(
     `${selection.schoolId ?? ''}|${selection.kind}|${selection.name ?? ''}|${dayDate ?? ''}`,
   );
@@ -317,7 +261,6 @@
       : null,
   );
 
-  // W39: favorite toggle for the shown class/teacher/room.
   const isFavorite = $derived(
     selection.schoolId !== null &&
       selection.name !== null &&
@@ -332,10 +275,6 @@
     }
   }
 
-  /**
-   * Switching period tabs drops a pinned share date and re-bases the day
-   * cursor: «Сегодня» → offset 0, «Завтра» → offset 1.
-   */
   function handlePeriodChange(next: Period) {
     noPeriodDate = null;
     shareDate = null;
@@ -347,13 +286,6 @@
     period = next;
   }
 
-  /**
-   * Open a calendar day: show its schedule and let the shell sync the URL.
-   *
-   * W41 fix (minor): a day outside a teaching period (`no_period`) cannot be
-   * loaded — `get_day` raises 422. The calendar already carries the flag, so we
-   * show a graceful notice instead of routing into a load error.
-   */
   function handleSelectDay(date: string) {
     const calendarDay = calendarResource.data?.days.find((day) => day.date === date);
     if (calendarDay?.no_period) {
@@ -371,14 +303,12 @@
     onOpenDay?.(date);
   }
 
-  /** Move the calendar cursor by whole months, rolling the year over. */
   function shiftCalendarMonth(delta: number) {
     if (monthCursor) {
       monthCursor = shiftMonth(monthCursor.year, monthCursor.month, delta);
     }
   }
 
-  /** W38 fix: move the shown week by `delta` (API range -2..2). */
   function shiftWeek(delta: number) {
     const next = weekOffset + delta;
     if (next < WEEK_OFFSET_MIN || next > WEEK_OFFSET_MAX) {
@@ -387,12 +317,6 @@
     weekOffset = next;
   }
 
-  /**
-   * Move the day cursor by `delta`, freely in both directions: a negative
-   * offset (past days) is allowed, so swiping right / «‹» walks backwards
-   * indefinitely. `period` stays a day-mode marker; the highlighted tab is
-   * derived from the offset by {@link activeTab}.
-   */
   function shiftDay(delta: number) {
     dayOffset += delta;
     period = dayOffset === 0 ? 'today' : 'tomorrow';
@@ -401,7 +325,6 @@
   const canGoPrevWeek = $derived(weekOffset > WEEK_OFFSET_MIN);
   const canGoNextWeek = $derived(weekOffset < WEEK_OFFSET_MAX);
 
-  /** Share the currently open entity for the displayed date (W16-identical URL). */
   async function handleShare() {
     const schoolId = selection.schoolId;
     const name = selection.name;
@@ -434,7 +357,6 @@
   );
   const hasEntity = $derived(selection.name !== null);
 
-  // W24: «Открыть в Telegram» target — the currently shown entity/date.
   const telegramTarget = $derived({
     school: selection.schoolId ?? '',
     kind: selection.kind,
@@ -442,9 +364,6 @@
     date: dayDate ?? null,
   });
 
-  // W23: the offline/cached indicator. `fromCache` is derived from the SW's
-  // marker on the last schedule response; the SW is engaged only when the
-  // service worker is supported.
   const canUsePush = $derived(
     pushSupported ??
       (supportsServiceWorker() && (typeof window === 'undefined' || 'Notification' in window)),
@@ -452,13 +371,11 @@
   const isPushOn = $derived(
     (notificationsEnabled ?? true) && (pushState === 'on' || getPermission() === 'granted'),
   );
-  /** Push is class-only (MVP) and needs a saved class name. */
   const savedClass = $derived(
     selection.schoolId !== null && selection.kind === 'class' && selection.name !== null,
   );
   const offline = $derived(offlineState({ online, fromCache }));
 
-  /** Enable notifications for the selected class (MVP = class-only). */
   async function handleEnablePush() {
     const schoolId = selection.schoolId;
     const name = selection.name;
@@ -503,38 +420,39 @@
 </script>
 
 <section class="schedule">
-  <button
-    type="button"
-    class="back nika-btn nika-btn-light"
-    aria-label="К списку"
-    onclick={() => onBack?.()}
-  >
-    ← к списку
-  </button>
+  <div class="schedule-toolbar">
+    <button type="button" class="back" aria-label="К списку" onclick={() => onBack?.()}>
+      <Icon name="arrow-left" size={19} />
+      <span>К списку</span>
+    </button>
+    <button type="button" class="back back-home" aria-label="На главную" onclick={() => onHome?.()}>
+      <Icon name="home" size={18} />
+      <span>На главную</span>
+    </button>
+  </div>
 
-  <button
-    type="button"
-    class="back nika-btn nika-btn-light"
-    aria-label="На главную"
-    onclick={() => onHome?.()}
-  >
-    ← на главную
-  </button>
-
-  <h2>
-    Расписание{selection.name ? ` ${selection.name}` : ''}
-    {#if period !== 'week' && period !== 'month' && dayResource.data && isSecondShift(dayResource.data.shift)}<span
-        class="shift-badge">{shiftLabel(dayResource.data.shift)}</span
-      >{/if}
-  </h2>
+  <div class="entity-head">
+    <div class="entity-copy">
+      <p class="eyebrow">{selection.kind === 'class' ? 'Класс' : selection.kind === 'teacher' ? 'Учитель' : 'Кабинет'}</p>
+      <h2>
+        Расписание{selection.name ? ` ${selection.name}` : ''}
+        {#if period !== 'week' && period !== 'month' && dayResource.data && isSecondShift(dayResource.data.shift)}<span
+            class="shift-badge">{shiftLabel(dayResource.data.shift)}</span
+          >{/if}
+      </h2>
+    </div>
+  </div>
 
   {#if !selection.schoolId}
     <StateNotice title="Школа не выбрана" detail="Сначала выберите школу в списке." />
   {:else}
     {#if offline}
       <p class="offline" data-tone={offline.tone} role="status">
-        <strong>{offline.title}</strong>
-        <span class="offline-detail">{offline.detail}</span>
+        <span class="offline-icon" aria-hidden="true"><Icon name="clock" size={17} /></span>
+        <span>
+          <strong>{offline.title}</strong>
+          <span class="offline-detail">{offline.detail}</span>
+        </span>
       </p>
     {/if}
 
@@ -557,8 +475,6 @@
         detail="Дата {noPeriodDate} вне учебного периода."
       />
     {:else if period === 'week'}
-      <!-- The week nav stays mounted while a week loads so the controls remain
-           clickable (W38 fix). Swiping the pane moves the week too. -->
       <div
         class="week-pane"
         use:swipe={{ onLeft: () => shiftWeek(1), onRight: () => shiftWeek(-1) }}
@@ -566,12 +482,12 @@
         <div class="week-nav">
           <button
             type="button"
-            class="nav-arrow nika-btn nika-btn-light"
+            class="nav-arrow"
             aria-label="Предыдущая неделя"
             disabled={!canGoPrevWeek}
             onclick={() => shiftWeek(-1)}
           >
-            ‹
+            <Icon name="chevron-left" size={20} />
           </button>
           <span class="week-label" role="status">
             {weekOffset === 0
@@ -582,18 +498,21 @@
           </span>
           <button
             type="button"
-            class="nav-arrow nika-btn nika-btn-light"
+            class="nav-arrow"
             aria-label="Следующая неделя"
             disabled={!canGoNextWeek}
             onclick={() => shiftWeek(1)}
           >
-            ›
+            <Icon name="chevron-right" size={20} />
           </button>
         </div>
         {#if bodyStatus === 'error'}
           <StateNotice tone="error" title="Ошибка загрузки" detail={bodyError ?? ''} />
         {:else if bodyStatus === 'loading' || bodyStatus === 'idle'}
-          <p class="loading" role="status">Загрузка…</p>
+          <div class="loading" role="status">
+            <span class="spinner" aria-hidden="true"></span>
+            Загрузка…
+          </div>
         {:else if weekResource.data && weekResource.data.days.length > 0}
           <WeekView
             week={weekResource.data}
@@ -610,7 +529,10 @@
       {#if bodyStatus === 'error'}
         <StateNotice tone="error" title="Ошибка загрузки" detail={bodyError ?? ''} />
       {:else if bodyStatus === 'loading' || bodyStatus === 'idle'}
-        <p class="loading" role="status">Загрузка…</p>
+        <div class="loading" role="status">
+          <span class="spinner" aria-hidden="true"></span>
+          Загрузка…
+        </div>
       {:else if monthCursor && calendarResource.data}
         <CalendarView
           month={calendarResource.data}
@@ -623,34 +545,35 @@
         />
       {/if}
     {:else}
-      <!-- Day mode: the cursor pane owns swipe (left → next, right → previous)
-           and keeps prev/next controls for pointer/keyboard users. -->
       <div class="day-pane" use:swipe={{ onLeft: () => shiftDay(1), onRight: () => shiftDay(-1) }}>
         {#if dayDate}
           <div class="day-nav">
             <button
               type="button"
-              class="nav-arrow nika-btn nika-btn-light"
+              class="nav-arrow"
               aria-label="Предыдущий день"
               onclick={() => shiftDay(-1)}
             >
-              ‹
+              <Icon name="chevron-left" size={20} />
             </button>
             <span class="day-label" role="status">{dayHeading(dayDate)}</span>
             <button
               type="button"
-              class="nav-arrow nika-btn nika-btn-light"
+              class="nav-arrow"
               aria-label="Следующий день"
               onclick={() => shiftDay(1)}
             >
-              ›
+              <Icon name="chevron-right" size={20} />
             </button>
           </div>
         {/if}
         {#if bodyStatus === 'error'}
           <StateNotice tone="error" title="Ошибка загрузки" detail={bodyError ?? ''} />
         {:else if bodyStatus === 'loading' || bodyStatus === 'idle'}
-          <p class="loading" role="status">Загрузка…</p>
+          <div class="loading" role="status">
+            <span class="spinner" aria-hidden="true"></span>
+            Загрузка…
+          </div>
         {:else if dayResource.data}
           <DayView
             day={dayResource.data}
@@ -666,34 +589,42 @@
     {/if}
 
     {#if hasEntity}
-      <FavoriteButton
-        active={isFavorite}
-        onToggle={handleToggleFavorite}
-        label={selection.name ?? undefined}
-      />
-      <button type="button" class="share nika-btn nika-btn-blue" onclick={handleShare}>
-        Поделиться
-      </button>
-      <OpenInTelegram target={telegramTarget} />
-      {#if shareNotice}
-        <p class="share-notice" role="status">{shareNotice}</p>
-      {/if}
-      {#if canUsePush && selection.kind === 'class'}
-        <button
-          type="button"
-          class="push nika-btn nika-btn-light"
-          disabled={pushState === 'busy' || (!isPushOn && !savedClass)}
-          onclick={isPushOn ? handleDisablePush : handleEnablePush}
-        >
-          {isPushOn ? 'Выключить уведомления' : 'Включить уведомления'}
-        </button>
-        {#if !isPushOn && !savedClass}
-          <p class="share-notice" role="status">Выберите класс, чтобы включить уведомления.</p>
+      <div class="actions-panel">
+        <div class="action-row">
+          <FavoriteButton
+            active={isFavorite}
+            onToggle={handleToggleFavorite}
+            label={selection.name ?? undefined}
+          />
+          <button type="button" class="share primary-action" onclick={handleShare}>
+            <Icon name="share" size={18} />
+            Поделиться
+          </button>
+          <OpenInTelegram target={telegramTarget} />
+        </div>
+        {#if shareNotice}
+          <p class="share-notice" role="status">{shareNotice}</p>
         {/if}
-        {#if pushNotice}
-          <p class="share-notice" role="status">{pushNotice}</p>
+        {#if canUsePush && selection.kind === 'class'}
+          <div class="push-row">
+            <button
+              type="button"
+              class="push"
+              disabled={pushState === 'busy' || (!isPushOn && !savedClass)}
+              onclick={isPushOn ? handleDisablePush : handleEnablePush}
+            >
+              <Icon name={isPushOn ? 'check' : 'send'} size={17} />
+              {isPushOn ? 'Выключить уведомления' : 'Включить уведомления'}
+            </button>
+            {#if !isPushOn && !savedClass}
+              <p class="share-notice" role="status">Выберите класс, чтобы включить уведомления.</p>
+            {/if}
+            {#if pushNotice}
+              <p class="share-notice" role="status">{pushNotice}</p>
+            {/if}
+          </div>
         {/if}
-      {/if}
+      </div>
     {/if}
   {/if}
 </section>
@@ -703,42 +634,86 @@
     text-align: left;
   }
 
+  .schedule-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
   .back {
-    margin: 0 0 var(--space-3);
-    font-size: var(--text-sm);
-  }
-
-  h2 {
-    font-size: var(--text-xl);
-    font-weight: bold;
-    text-transform: uppercase;
-    letter-spacing: 0.02em;
-    margin: 0 0 var(--space-4);
-  }
-
-  /* Compact «смена» badge next to the schedule name (second shift only). */
-  .shift-badge {
-    display: inline-block;
-    margin-left: var(--space-2);
-    padding: 2px var(--space-2);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 40px;
+    padding: 7px 12px;
     border: 1px solid var(--color-border);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-pill);
     background: var(--color-surface);
-    font-size: var(--text-sm);
-    font-weight: normal;
-    letter-spacing: normal;
-    text-transform: none;
     color: var(--color-muted);
+    font-size: var(--text-xs);
+    font-weight: 650;
+    box-shadow: var(--shadow-xs);
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+
+  .back:hover {
+    background: var(--color-surface-2);
+    color: var(--color-text);
+  }
+
+  .back-home {
+    margin-left: auto;
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .entity-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .entity-copy {
+    min-width: 0;
+  }
+
+  .entity-copy h2 {
+    margin-top: 2px;
+    font-size: clamp(1.375rem, 3.8vw, 1.875rem);
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1.18;
+    overflow-wrap: anywhere;
+  }
+
+  .shift-badge {
+    display: inline-flex;
+    align-items: center;
+    margin-left: 8px;
+    padding: 4px 9px;
+    border-radius: var(--radius-pill);
+    background: var(--color-accent-soft);
+    color: var(--color-accent);
+    font-size: var(--text-xs);
+    font-weight: 700;
+    letter-spacing: 0;
     vertical-align: middle;
   }
 
   .pinned {
-    margin: 0 0 var(--space-3);
-    font-size: var(--text-sm);
-    color: var(--color-muted);
+    margin: -4px 0 14px;
+    padding: 8px 12px;
+    border-radius: var(--radius-sm);
+    background: var(--color-accent-soft);
+    color: var(--color-accent);
+    font-size: var(--text-xs);
+    font-weight: 650;
   }
 
-  /* Swipe panes: allow vertical page scroll, own the horizontal axis. */
   .week-pane,
   .day-pane {
     touch-action: pan-y;
@@ -749,84 +724,211 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--space-2);
-    margin-bottom: var(--space-4);
+    gap: 10px;
+    margin-bottom: 14px;
+    padding: 5px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-xs);
   }
 
-  /* Round arrow buttons around the day/week cursor. */
   .nav-arrow {
-    min-width: 44px;
-    padding: 0;
-    border-radius: 50%;
-    font-size: var(--text-xl);
-    line-height: 1;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    flex: none;
+    border: 0;
+    border-radius: 11px;
+    background: var(--color-surface-2);
+    color: var(--color-text);
+    transition: background-color 0.15s ease;
+  }
+
+  .nav-arrow:hover {
+    background: var(--color-surface-3);
   }
 
   .nav-arrow:disabled {
-    opacity: 0.4;
+    opacity: 0.35;
     cursor: default;
   }
 
   .week-label {
-    font-size: var(--text-sm);
     color: var(--color-muted);
+    font-size: var(--text-sm);
+    font-weight: 650;
   }
 
   .day-label {
-    font-size: var(--text-base);
-    font-weight: bold;
     color: var(--color-text);
+    font-size: var(--text-sm);
+    font-weight: 750;
+    letter-spacing: -0.01em;
+    text-align: center;
   }
 
   .loading {
-    margin: var(--space-4) 0;
-    text-align: center;
-    font-size: var(--text-sm);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 140px;
     color: var(--color-muted);
+    font-size: var(--text-sm);
   }
 
-  .share {
-    margin-top: var(--space-4);
+  .spinner {
+    width: 18px;
+    height: 18px;
+    border: 2px solid var(--color-track);
+    border-top-color: var(--color-accent);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
   }
 
-  .share-notice {
-    margin: var(--space-2) 0 0;
-    font-size: var(--text-sm);
-    color: var(--color-muted);
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
   }
 
   .offline {
-    margin: var(--space-3) 0;
-    padding: var(--space-3) var(--space-4);
-    border-radius: var(--radius-md);
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin: 0 0 14px;
+    padding: 11px 13px;
     border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
     background: var(--color-surface);
-    font-size: var(--text-sm);
+    color: var(--color-muted);
+    font-size: var(--text-xs);
+    line-height: 1.4;
   }
 
   .offline[data-tone='offline'] {
+    border-color: color-mix(in srgb, var(--color-cancel) 30%, var(--color-border));
+    background: var(--color-cancel-soft);
     color: var(--color-cancel);
-    border-color: color-mix(in srgb, var(--color-cancel) 35%, var(--color-border));
-    border-left: 3px solid var(--color-cancel);
+  }
+
+  .offline-icon {
+    margin-top: 1px;
+  }
+
+  .offline strong {
+    display: block;
+    font-weight: 700;
   }
 
   .offline-detail {
     display: block;
-    margin-top: var(--space-1);
-    opacity: 0.8;
+    margin-top: 1px;
+    opacity: 0.85;
+  }
+
+  .actions-panel {
+    margin-top: 20px;
+    padding: 12px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-xs);
+  }
+
+  .action-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .action-row > :global(button),
+  .action-row > :global(a) {
+    flex: 1;
+  }
+
+  .primary-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 9px 16px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    background: var(--color-accent);
+    color: var(--color-accent-contrast);
+    font-size: var(--text-sm);
+    font-weight: 700;
+  }
+
+  .primary-action:hover {
+    background: var(--color-accent-hover);
+  }
+
+  .share-notice {
+    margin: 10px 2px 0;
+    color: var(--color-muted);
+    font-size: var(--text-xs);
+  }
+
+  .push-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--color-border);
   }
 
   .push {
-    margin-top: var(--space-4);
-    margin-left: var(--space-2);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 42px;
+    padding: 8px 13px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-2);
+    color: var(--color-text);
+    font-size: var(--text-xs);
+    font-weight: 650;
+  }
+
+  .push:hover {
+    border-color: var(--color-border-strong);
   }
 
   .push:disabled {
-    opacity: 0.6;
+    opacity: 0.5;
     cursor: default;
+  }
+
+  .push-row .share-notice {
+    flex-basis: 100%;
+    margin: 0;
   }
 
   [role='status'] {
     color: var(--color-muted);
+  }
+
+  @media (max-width: 430px) {
+    .back span {
+      display: none;
+    }
+
+    .back {
+      padding: 7px 10px;
+    }
+
+    .action-row > :global(button),
+    .action-row > :global(a) {
+      flex: 1 1 calc(50% - 4px);
+    }
   }
 </style>

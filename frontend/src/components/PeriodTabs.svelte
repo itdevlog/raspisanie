@@ -23,7 +23,7 @@
       type="button"
       role="tab"
       aria-selected={value === option.id}
-      class="period nika-btn nika-btn-blue"
+      class="period"
       class:is-active={value === option.id}
       onclick={() => onChange(option.id)}
     >
@@ -33,20 +33,43 @@
 </div>
 
 <style>
-  /* Original two-tone segmented bar: blue tabs, active = pressed/highlight. */
   .periods {
-    display: flex;
-    gap: var(--space-1);
-    margin-bottom: var(--space-4);
-    padding: var(--space-1);
-    background: var(--color-track);
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 3px;
+    margin-bottom: 14px;
+    padding: 4px;
+    border: 1px solid var(--color-border);
     border-radius: var(--radius-md);
+    background: var(--color-surface-2);
   }
 
   .period {
-    flex: 1;
-    min-height: 44px;
-    padding: var(--space-2) var(--space-1);
+    min-width: 0;
+    min-height: 40px;
+    padding: 7px 4px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--color-muted);
     font-size: var(--text-sm);
+    font-weight: 650;
+    white-space: nowrap;
+    transition: background-color 0.15s ease, color 0.15s ease,
+      box-shadow 0.15s ease;
+  }
+
+  .period:hover {
+    color: var(--color-text);
+  }
+
+  .period.is-active {
+    background: var(--color-surface);
+    color: var(--color-text);
+    box-shadow: var(--shadow-xs);
+  }
+
+  .period[aria-selected='true'] {
+    color: var(--color-text);
   }
 </style>

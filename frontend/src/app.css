@@ -1,595 +1,377 @@
-/*
- * Design tokens for the public schedule PWA.
- *
- * The LIGHT palette reproduces the original Nikasoft mobile site: the jQuery
- * Mobile 1.3.2 theme plus its `m.schedule.css`. Every colour/radius below is
- * taken verbatim from that source so the restyle is faithful.
- *
- * The Telegram WebApp SDK sets `--tg-*` custom properties on `<html>` (see
- * `src/lib/telegram.ts`); the semantic surface/text/accent tokens read those
- * first and fall back to the built-in palette, so a Mini App inherits the
- * client theme automatically while a regular browser gets the original look.
- */
+/* ---------------------------------------------------------------------------
+   Design tokens
+   A calm, modern system: neutral surfaces, one accent, generous spacing.
+   Legacy token names are kept as aliases so every screen can migrate safely.
+--------------------------------------------------------------------------- */
+
 :root {
-  /* Light by default; `[data-theme='dark']` and the dark skins flip it so
-     form controls and scrollbars match the rendered palette. */
   color-scheme: light;
-  font-family: Helvetica, Arial, 'Segoe UI', sans-serif;
 
-  /* ---- Nikasoft original palette ---------------------------------------- */
-  --nika-radius: 0.6em;
+  --font-sans: "Inter", "SF Pro Text", -apple-system, BlinkMacSystemFont,
+    "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Inter", "SF Pro Display", -apple-system, BlinkMacSystemFont,
+    "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 
-  /* Header bar (jQM bar-a). */
-  --nika-header-border: #456f9a;
-  --nika-header-bg: #1e8bdc;
-  --nika-header-bg-image: linear-gradient(#1d88d7, #1e8de0);
-  --nika-header-text: #fff;
-  --nika-header-text-shadow: 0 1px 0 #3e6790;
-
-  /* Blue button / tab (jQM btn-a / navbar). */
-  --nika-btn-blue-border: #044062;
-  --nika-btn-blue-bg: #1e8bdc;
-  --nika-btn-blue-bg-image: linear-gradient(#25adff, #1668a5);
-  --nika-btn-blue-text: #fff;
-  --nika-btn-blue-text-shadow: 0 1px 0 #194b7e;
-
-  /* Light (default) button (jQM btn-c). */
-  --nika-btn-light-border: #bbb;
-  --nika-btn-light-bg: #fff;
-  --nika-btn-light-bg-image: linear-gradient(#fafafa, #f6f6f6);
-  --nika-btn-light-text: #333;
-  --nika-btn-light-text-shadow: 0 1px 0 #fff;
-
-  /* Yellow button (jQM btn-e) — «Школьный сайт» / favorite toggle. */
-  --nika-btn-yellow-border: #f7c942;
-  --nika-btn-yellow-bg: #fadb4e;
-  --nika-btn-yellow-bg-image: linear-gradient(#fceda7, #fbef7e);
-  --nika-btn-yellow-text: #333;
-  --nika-btn-yellow-text-shadow: 0 1px 0 #fff;
-
-  /* Pressed/highlight states: the gradients reversed + a touch darker. */
-  --nika-pressed-blue-image: linear-gradient(#1668a5, #25adff);
-  --nika-pressed-light-image: linear-gradient(#f6f6f6, #fafafa);
-  --nika-pressed-yellow-image: linear-gradient(#fbef7e, #fceda7);
-  --nika-shadow: 0 1px 0 rgba(255, 255, 255, 0.5), 0 1px 2px rgba(0, 0, 0, 0.15);
-
-  /* Lesson text colours (m.schedule.css). */
-  --lesson-num: #aaa;
-  --lesson-time: #008000;
-  --lesson-subject: #228;
-  --lesson-teacher: #266;
-  --lesson-room: #000;
-  --lesson-cancel: #d22;
-  --lesson-exchange: #d22;
-  --lesson-group: #00f;
-  --lesson-upk: #09c;
-  --lesson-free-teacher: #f96c04;
-
-  /* Month calendar (m.schedule.css). */
-  --cal-cell-border: #aaf;
-  --cal-cell-text: #555;
-  --cal-day-bg: #d7ebfa;
-  --cal-changed-bg: #ffd4d7;
-  --cal-method-bg: #fecba5;
-  --cal-today-border: #88c;
-  --cal-sat: #090;
-  --cal-sun: #c22;
-
-  /* ---- Semantic tokens used by the components --------------------------- */
-  /* Surfaces & text */
-  --color-bg: var(--tg-bg, #eee);
+  --color-bg: #f3f5f9;
+  --color-bg-elevated: #ffffff;
   --color-surface: #ffffff;
-  --color-surface-2: #f6f6f6;
-  --color-track: #d9d9d9;
-  --color-text: var(--tg-text, #333333);
-  --color-muted: var(--tg-hint, #555555);
-  --color-border: #bbbbbb;
+  --color-surface-2: #f5f7fb;
+  --color-surface-3: #eceff5;
+  --color-text: #121826;
+  --color-muted: #5b6472;
+  --color-subtle: #8a93a3;
+  --color-border: #e3e7ee;
+  --color-border-strong: #cdd4e0;
+  --color-track: #e8ecf3;
 
-  /* Accent → original blue */
-  --color-accent: var(--tg-button, #1e8bdc);
-  --color-accent-contrast: var(--tg-button-text, #ffffff);
-  --color-accent-soft: color-mix(in srgb, var(--color-accent) 12%, transparent);
-  --color-link: var(--tg-link, #1e8bdc);
+  --color-accent: #365df0;
+  --color-accent-hover: #284bd8;
+  --color-accent-contrast: #ffffff;
+  --color-accent-soft: #e9eeff;
+  --color-accent-soft-strong: #d9e1ff;
+  --color-link: #365df0;
 
-  /* Semantic states (original reds/greens) */
-  --color-exchange: #d22;
-  --color-exchange-soft: color-mix(in srgb, var(--color-exchange) 14%, transparent);
-  --color-cancel: #d22;
-  --color-cancel-soft: color-mix(in srgb, var(--color-cancel) 12%, transparent);
-  --color-vacation: #090;
-  --color-vacation-soft: color-mix(in srgb, var(--color-vacation) 12%, transparent);
-  --color-free: var(--color-muted);
+  --color-exchange: #b45309;
+  --color-exchange-soft: #fff4e0;
+  --color-cancel: #c81e3a;
+  --color-cancel-soft: #ffebee;
+  --color-vacation: #0f8a4b;
+  --color-vacation-soft: #e5f7ed;
+  --color-free: #0e7490;
+  --color-free-soft: #e3f5fa;
 
-  /* Radius — the original pills use `.6em`. */
-  --radius-sm: 0.6em;
-  --radius-md: 0.6em;
-  --radius-lg: 0.6em;
+  --color-success: #0f8a4b;
+  --color-warning: #b45309;
+  --color-danger: #c81e3a;
 
-  /* Shadows */
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.12);
-  --shadow-md: 0 2px 6px rgba(0, 0, 0, 0.18);
+  --radius-xs: 8px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+  --radius-pill: 999px;
 
-  /* Spacing */
+  --shadow-xs: 0 1px 2px rgba(18, 24, 38, 0.05);
+  --shadow-sm: 0 1px 3px rgba(18, 24, 38, 0.06),
+    0 4px 14px rgba(18, 24, 38, 0.04);
+  --shadow-md: 0 10px 30px rgba(18, 24, 38, 0.09);
+  --shadow-lg: 0 18px 50px rgba(18, 24, 38, 0.14);
+
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
   --space-5: 24px;
   --space-6: 32px;
+  --space-7: 48px;
 
-  /* Type scale */
-  --text-xs: 12px;
-  --text-sm: 13px;
-  --text-base: 15px;
-  --text-lg: 17px;
-  --text-xl: 20px;
-  --text-2xl: 24px;
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.9375rem;
+  --text-lg: 1.0625rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --text-3xl: 1.875rem;
+
+  --header-height: 64px;
+  --nav-height: 64px;
+  --page-max: 68rem;
+  --content-max: 44rem;
+
+  /* Legacy aliases used by older markup. */
+  --nika-radius: var(--radius-sm);
+  --nika-header-bg: var(--color-surface);
+  --nika-header-text: var(--color-text);
+  --nika-header-border: var(--color-border);
+  --nika-lesson-num: var(--color-subtle);
+  --nika-lesson-time: var(--color-muted);
+  --nika-lesson-subject: var(--color-text);
+  --nika-lesson-teacher: var(--color-muted);
+  --nika-lesson-room: var(--color-text);
+  --nika-lesson-cancel: var(--color-cancel);
+  --nika-lesson-exchange: var(--color-exchange);
+  --nika-lesson-group: var(--color-muted);
+  --nika-lesson-upk: var(--color-free);
+  --nika-calendar-weekend: #eef1f6;
+  --nika-calendar-vacation: var(--color-vacation);
+  --nika-calendar-exam: var(--color-exchange);
+  --nika-calendar-today: var(--color-accent);
 }
 
-/*
- * Dark palettes for the two dual-mode skins. `data-theme` is the *resolved*
- * light/dark mode written by the settings store (`system` follows the OS at
- * call time; see `settings.svelte.ts`). Skins that are inherently dark
- * (`dark`, `youth`) or light (`contrast`) declare their own `color-scheme` and
- * ignore `data-theme`, so an explicit skin choice always wins. Before
- * `apply()` sets the attribute the base `:root` palette applies.
- */
-:root[data-theme='dark'][data-skin='classic'] {
-  color-scheme: dark;
-
-  --color-bg: var(--tg-bg, #17191c);
-  --color-surface: #24272b;
-  --color-surface-2: #2e3237;
-  --color-track: #1d2023;
-  --color-text: var(--tg-text, #e8eaed);
-  --color-muted: var(--tg-hint, #a0a4a8);
-  --color-border: #3a3f44;
-
-  --color-exchange: #f59e0b;
-  --color-cancel: #f87171;
-  --color-vacation: #4ade80;
-
-  --cal-cell-text: #c9ccd0;
-  --cal-day-bg: #23303c;
-  --cal-changed-bg: #3a2628;
-  --cal-method-bg: #3a2f22;
-
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
-  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.5);
+:root[data-accent="blue"] {
+  --color-accent: #365df0;
+  --color-accent-hover: #284bd8;
+  --color-accent-soft: #e9eeff;
+  --color-accent-soft-strong: #d9e1ff;
+  --color-link: #284bd8;
 }
 
-/*
- * «Минимализм» keeps its flat, airy character in the dark: the same soft grey
- * surfaces and quiet radii, but with a neutral dark header instead of the white
- * one and no gradients (there are none in the light palette either).
- */
-:root[data-theme='dark'][data-skin='minimal'] {
-  color-scheme: dark;
-
-  --color-bg: var(--tg-bg, #17191c);
-  --color-surface: #24272b;
-  --color-surface-2: #2e3237;
-  --color-track: #1d2023;
-  --color-text: var(--tg-text, #e8eaed);
-  --color-muted: var(--tg-hint, #a0a4a8);
-  --color-border: #3a3f44;
-
-  --color-exchange: #f59e0b;
-  --color-cancel: #f87171;
-  --color-vacation: #4ade80;
-
-  --cal-cell-text: #c9ccd0;
-  --cal-day-bg: #23303c;
-  --cal-changed-bg: #3a2628;
-  --cal-method-bg: #3a2f22;
-
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
-  --shadow-md: 0 4px 10px rgba(0, 0, 0, 0.5);
-
-  --nika-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
-  --nika-header-bg: #24272b;
-  --nika-header-bg-image: none;
-  --nika-header-border: #3a3f44;
-  --nika-header-text: #e8eaed;
-  --nika-header-text-shadow: none;
-  --nika-btn-light-border: #3a3f44;
-  --nika-btn-light-bg: #2e3237;
-  --nika-btn-light-bg-image: none;
-  --nika-btn-light-text: #e8eaed;
-  --nika-btn-light-text-shadow: none;
+:root[data-accent="green"] {
+  --color-accent: #0f8a4b;
+  --color-accent-hover: #0b723d;
+  --color-accent-soft: #e4f6ec;
+  --color-accent-soft-strong: #cdeedb;
+  --color-link: #0b723d;
 }
 
-/*
- * ---- Accent colours --------------------------------------------------------
- *
- * `data-accent` tints the semantic accent/link tokens and the «blue» button.
- * Declared BEFORE the skins so a skin can override any button token it wants
- * (e.g. contrast keeps its own high-contrast colours); the accent still drives
- * links/focus/accent elements everywhere.
- */
-:root[data-accent='blue'] {
-  --color-accent: #1e8bdc;
-  --color-link: #1e8bdc;
-  --nika-btn-blue-bg: #1e8bdc;
-  --nika-btn-blue-border: #044062;
-  --nika-btn-blue-bg-image: linear-gradient(#25adff, #1668a5);
-}
-
-:root[data-accent='green'] {
-  --color-accent: #1f9d55;
-  --color-link: #1f9d55;
-  --nika-btn-blue-bg: #1f9d55;
-  --nika-btn-blue-border: #0f6b39;
-  --nika-btn-blue-bg-image: linear-gradient(
-    color-mix(in srgb, #1f9d55 80%, #ffffff),
-    color-mix(in srgb, #1f9d55 80%, #000000)
-  );
-}
-
-:root[data-accent='purple'] {
+:root[data-accent="purple"] {
   --color-accent: #7c3aed;
-  --color-link: #7c3aed;
-  --nika-btn-blue-bg: #7c3aed;
-  --nika-btn-blue-border: #4c1d95;
-  --nika-btn-blue-bg-image: linear-gradient(
-    color-mix(in srgb, #7c3aed 80%, #ffffff),
-    color-mix(in srgb, #7c3aed 80%, #000000)
-  );
+  --color-accent-hover: #6a28d9;
+  --color-accent-soft: #f1e9ff;
+  --color-accent-soft-strong: #e3d5ff;
+  --color-link: #6a28d9;
 }
 
-/*
- * ---- Skins -----------------------------------------------------------------
- *
- * `data-skin` selects a token set. `classic` (the default) is the base `:root`
- * palette above; the others override surfaces/radii/shadows/typography here.
- * Skin blocks come after accent (so they win button tokens) and before font.
- */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-bg: #0e1117;
+  --color-bg-elevated: #151a23;
+  --color-surface: #151a23;
+  --color-surface-2: #1b212c;
+  --color-surface-3: #232b38;
+  --color-text: #eef2f9;
+  --color-muted: #a9b3c3;
+  --color-subtle: #7f8a9c;
+  --color-border: #28303d;
+  --color-border-strong: #3a4454;
+  --color-track: #242c38;
+  --color-accent-soft: #1d2a4d;
+  --color-accent-soft-strong: #263663;
+  --color-link: #8ba4ff;
+  --color-exchange: #fbbf6a;
+  --color-exchange-soft: #3a2a12;
+  --color-cancel: #ff8095;
+  --color-cancel-soft: #3d1720;
+  --color-vacation: #56d18d;
+  --color-vacation-soft: #12301f;
+  --color-free: #67d3ea;
+  --color-free-soft: #102d35;
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.45), 0 8px 24px rgba(0, 0, 0, 0.25);
+  --shadow-md: 0 12px 34px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 22px 60px rgba(0, 0, 0, 0.5);
+}
 
-/* Minimalism — the earlier calm, airy look: soft greys, generous radii, no
-   gradients, a system font stack. */
-:root[data-skin='minimal'] {
-  font-family:
-    system-ui,
-    -apple-system,
-    'Segoe UI',
-    Roboto,
-    sans-serif;
+/* The dedicated dark skin follows the dark palette even with theme=light. */
+:root[data-skin="dark"] {
+  color-scheme: dark;
+  --color-bg: #0e1117;
+  --color-bg-elevated: #151a23;
+  --color-surface: #151a23;
+  --color-surface-2: #1b212c;
+  --color-surface-3: #232b38;
+  --color-text: #eef2f9;
+  --color-muted: #a9b3c3;
+  --color-subtle: #7f8a9c;
+  --color-border: #28303d;
+  --color-border-strong: #3a4454;
+  --color-track: #242c38;
+  --color-accent-soft: #1d2a4d;
+  --color-accent-soft-strong: #263663;
+  --color-link: #8ba4ff;
+  --color-exchange: #fbbf6a;
+  --color-exchange-soft: #3a2a12;
+  --color-cancel: #ff8095;
+  --color-cancel-soft: #3d1720;
+  --color-vacation: #56d18d;
+  --color-vacation-soft: #12301f;
+  --color-free: #67d3ea;
+  --color-free-soft: #102d35;
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.45), 0 8px 24px rgba(0, 0, 0, 0.25);
+  --shadow-md: 0 12px 34px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 22px 60px rgba(0, 0, 0, 0.5);
+}
 
-  --color-bg: var(--tg-bg, #f5f6f8);
+:root[data-skin="minimal"] {
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    Arial, sans-serif;
+  --font-display: var(--font-sans);
+  --color-bg: #f7f8fa;
   --color-surface: #ffffff;
-  --color-surface-2: #eef1f5;
-  --color-track: #e9edf2;
-  --color-text: var(--tg-text, #16181d);
-  --color-muted: var(--tg-hint, #6b7280);
-  --color-border: #e2e5ea;
-
+  --color-surface-2: #f7f8fa;
+  --color-border: #e7e9ee;
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
-
-  --shadow-sm: 0 1px 2px rgba(15, 17, 21, 0.06), 0 1px 3px rgba(15, 17, 21, 0.08);
-  --shadow-md: 0 4px 10px rgba(15, 17, 21, 0.1), 0 2px 4px rgba(15, 17, 21, 0.06);
-
-  /* Flat, quiet buttons: drop the jQM gradients and glossy shadows. */
-  --nika-radius: 10px;
-  --nika-shadow: 0 1px 2px rgba(15, 17, 21, 0.08);
-  --nika-header-bg: #ffffff;
-  --nika-header-bg-image: none;
-  --nika-header-border: #e2e5ea;
-  --nika-header-text: #16181d;
-  --nika-header-text-shadow: none;
-  --nika-btn-blue-border: transparent;
-  --nika-btn-blue-bg-image: none;
-  --nika-btn-light-border: #e2e5ea;
-  --nika-btn-light-bg: #ffffff;
-  --nika-btn-light-bg-image: none;
-  --nika-btn-light-text: #16181d;
-  --nika-btn-light-text-shadow: none;
-  --nika-btn-yellow-border: transparent;
-  --nika-btn-yellow-bg: #fde68a;
-  --nika-btn-yellow-bg-image: none;
-  --nika-pressed-blue-image: none;
-  --nika-pressed-light-image: none;
-  --nika-pressed-yellow-image: none;
+  --radius-xl: 20px;
+  --shadow-sm: none;
+  --shadow-md: 0 8px 24px rgba(18, 24, 38, 0.08);
 }
 
-/* Dark — inverted surfaces over the original accents. */
-:root[data-skin='dark'] {
-  color-scheme: dark;
-
-  --color-bg: var(--tg-bg, #17191c);
-  --color-surface: #24272b;
-  --color-surface-2: #2e3237;
-  --color-track: #1d2023;
-  --color-text: var(--tg-text, #e8eaed);
-  --color-muted: var(--tg-hint, #a0a4a8);
-  --color-border: #3a3f44;
-
-  --color-exchange: #f59e0b;
-  --color-cancel: #f87171;
-  --color-vacation: #4ade80;
-
-  --cal-cell-text: #c9ccd0;
-  --cal-day-bg: #23303c;
-  --cal-changed-bg: #3a2628;
-  --cal-method-bg: #3a2f22;
-
-  --lesson-num: #8b9096;
-  --lesson-time: #4ade80;
-  --lesson-subject: #cfe3ff;
-  --lesson-teacher: #a9c7cc;
-  --lesson-room: #f1f3f5;
-
+/* Minimal keeps its flat look in dark mode, but must use the dark palette. */
+:root[data-skin="minimal"][data-theme="dark"] {
+  --color-bg: #0e1117;
+  --color-surface: #151a23;
+  --color-surface-2: #1b212c;
+  --color-surface-3: #232b38;
+  --color-border: #28303d;
+  --color-border-strong: #3a4454;
+  --color-track: #242c38;
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
-  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.5);
-
-  --nika-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
-  --nika-btn-light-bg: #2e3237;
-  --nika-btn-light-bg-image: none;
-  --nika-btn-light-border: #3a3f44;
-  --nika-btn-light-text: #e8eaed;
-  --nika-btn-light-text-shadow: none;
+  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.35);
 }
 
-/* Contrast — high contrast and a larger base type scale. */
-:root[data-skin='contrast'] {
-  color-scheme: light;
-
+:root[data-skin="contrast"] {
   --color-bg: #ffffff;
+  --color-bg-elevated: #ffffff;
   --color-surface: #ffffff;
-  --color-surface-2: #f2f2f2;
-  --color-track: #000000;
+  --color-surface-2: #ffffff;
+  --color-surface-3: #f0f0f0;
   --color-text: #000000;
-  --color-muted: #1a1a1a;
+  --color-muted: #1f1f1f;
+  --color-subtle: #333333;
   --color-border: #000000;
-
-  --color-exchange: #b00000;
-  --color-cancel: #b00000;
-  --color-vacation: #005c00;
-
+  --color-border-strong: #000000;
+  --color-track: #d0d0d0;
+  --color-accent: #0000cc;
+  --color-accent-hover: #000099;
+  --color-accent-soft: #e6e6ff;
+  --color-accent-soft-strong: #ccccff;
+  --color-link: #0000cc;
+  --radius-xs: 3px;
   --radius-sm: 4px;
   --radius-md: 4px;
   --radius-lg: 6px;
-  --nika-radius: 4px;
-
+  --radius-xl: 8px;
+  --shadow-xs: none;
   --shadow-sm: none;
   --shadow-md: none;
-  --nika-shadow: none;
-
-  --nika-header-bg: #000000;
-  --nika-header-bg-image: none;
-  --nika-header-border: #000000;
-  --nika-header-text: #ffffff;
-  --nika-header-text-shadow: none;
-
-  --nika-btn-blue-border: #000000;
-  --nika-btn-blue-bg: #0033cc;
-  --nika-btn-blue-bg-image: none;
-  --nika-btn-light-border: #000000;
-  --nika-btn-light-bg: #ffffff;
-  --nika-btn-light-bg-image: none;
-  --nika-btn-light-text: #000000;
-  --nika-btn-light-text-shadow: none;
-  --nika-btn-yellow-border: #000000;
-  --nika-btn-yellow-bg: #ffd400;
-  --nika-btn-yellow-bg-image: none;
-  --nika-btn-yellow-text: #000000;
-  --nika-pressed-blue-image: none;
-  --nika-pressed-light-image: none;
-  --nika-pressed-yellow-image: none;
-
-  --text-base: 17px;
-  --text-sm: 15px;
-  --text-lg: 19px;
-  --text-xl: 22px;
-  --text-2xl: 26px;
+  --shadow-lg: none;
 }
 
-/*
- * Youth («Молодёжный») — an opt-in dark, neon look. A near-black indigo base,
- * translucent glass panels, a purple→cyan gradient on the header and primary
- * buttons, oversized soft radii and glow shadows. The gradient is its own
- * thing: the accent choice still persists, but this skin paints its accent
- * surfaces itself, so «синий/зелёный/фиолетовый» stay harmless here.
- */
-:root[data-skin='youth'] {
+:root[data-skin="contrast"][data-theme="dark"] {
+  --color-bg: #000000;
+  --color-bg-elevated: #0a0a0a;
+  --color-surface: #0a0a0a;
+  --color-surface-2: #111111;
+  --color-surface-3: #1a1a1a;
+  --color-text: #ffffff;
+  --color-muted: #f0f0f0;
+  --color-subtle: #d8d8d8;
+  --color-border: #ffffff;
+  --color-border-strong: #ffffff;
+  --color-track: #444444;
+  --color-accent: #ffff00;
+  --color-accent-hover: #e6e600;
+  --color-accent-contrast: #000000;
+  --color-accent-soft: #333300;
+  --color-accent-soft-strong: #4d4d00;
+  --color-link: #ffff00;
+}
+
+:root[data-skin="youth"] {
   color-scheme: dark;
-
-  --youth-gradient: linear-gradient(135deg, #a855f7, #22d3ee);
-
-  --color-bg: #171528;
-  --color-surface: #221f36;
-  --color-surface-2: #2c2846;
-  --color-track: #2c2846;
-  --color-text: #f4f4fb;
-  --color-muted: #bcb8d6;
-  --color-border: rgba(255, 255, 255, 0.2);
-
-  --color-accent: #a855f7;
-  --color-accent-contrast: #0b0b12;
-  --color-link: #7dd3fc;
-
-  --color-exchange: #fbbf24;
-  --color-cancel: #fb7185;
-  --color-vacation: #34d399;
-  --color-free: var(--color-muted);
-
-  --lesson-num: #8b8ba7;
-  --lesson-time: #4ade80;
-  --lesson-subject: #7dd3fc;
-  --lesson-teacher: #c4b5fd;
-  --lesson-room: #f8fafc;
-  --lesson-cancel: #fb7185;
-  --lesson-exchange: #fbbf24;
-  --lesson-group: #22d3ee;
-  --lesson-upk: #7dd3fc;
-  --lesson-free-teacher: #fbbf24;
-
-  --cal-cell-border: rgba(255, 255, 255, 0.22);
-  --cal-cell-text: #c9c9e0;
-  --cal-day-bg: rgba(168, 85, 247, 0.22);
-  --cal-changed-bg: rgba(251, 113, 133, 0.2);
-  --cal-method-bg: rgba(251, 191, 36, 0.2);
-  --cal-today-border: #22d3ee;
-  --cal-sat: #34d399;
-  --cal-sun: #fb7185;
-
-  --radius-sm: 12px;
-  --radius-md: 16px;
-  --radius-lg: 20px;
-  --nika-radius: 16px;
-
-  --shadow-sm: 0 8px 30px rgba(168, 85, 247, 0.25);
-  --shadow-md: 0 12px 40px rgba(168, 85, 247, 0.32);
-  --nika-shadow: 0 8px 30px rgba(168, 85, 247, 0.25);
-
-  /* Neon gradient header; dark text reads best across the bright cyan half. */
-  --nika-header-bg: #a855f7;
-  --nika-header-bg-image: var(--youth-gradient);
-  --nika-header-border: transparent;
-  --nika-header-text: #0b0b12;
-  --nika-header-text-shadow: none;
-
-  /* Primary buttons carry the gradient; light buttons become glass pills. */
-  --nika-btn-blue-border: transparent;
-  --nika-btn-blue-bg: #a855f7;
-  --nika-btn-blue-bg-image: var(--youth-gradient);
-  --nika-btn-blue-text: #0b0b12;
-  --nika-btn-blue-text-shadow: none;
-
-  --nika-btn-light-border: rgba(255, 255, 255, 0.4);
-  --nika-btn-light-bg: rgba(255, 255, 255, 0.18);
-  --nika-btn-light-bg-image: none;
-  --nika-btn-light-text: #f2f2ff;
-  --nika-btn-light-text-shadow: none;
-
-  --nika-btn-yellow-border: transparent;
-  --nika-btn-yellow-bg: #fbbf24;
-  --nika-btn-yellow-bg-image: none;
-  --nika-btn-yellow-text: #0b0b12;
-  --nika-btn-yellow-text-shadow: none;
-
-  --nika-pressed-blue-image: linear-gradient(135deg, #22d3ee, #a855f7);
-  --nika-pressed-light-image: none;
-  --nika-pressed-yellow-image: none;
+  --color-bg: #101322;
+  --color-bg-elevated: #171b30;
+  --color-surface: #171b30;
+  --color-surface-2: #1e2340;
+  --color-surface-3: #262c4f;
+  --color-text: #f2f4ff;
+  --color-muted: #b0b7d6;
+  --color-subtle: #838bad;
+  --color-border: #2b3153;
+  --color-border-strong: #3d446e;
+  --color-track: #272d4c;
+  --color-accent: #8b7bff;
+  --color-accent-hover: #a094ff;
+  --color-accent-contrast: #101322;
+  --color-accent-soft: #282552;
+  --color-accent-soft-strong: #35306d;
+  --color-link: #a9a0ff;
+  --color-exchange: #ffc46b;
+  --color-exchange-soft: #3a2f1a;
+  --color-cancel: #ff849a;
+  --color-cancel-soft: #3d1b26;
+  --color-vacation: #62e2a1;
+  --color-vacation-soft: #153224;
+  --color-free: #6fdcf2;
+  --color-free-soft: #11303a;
+  --shadow-sm: 0 4px 20px rgba(5, 7, 18, 0.35);
+  --shadow-md: 0 16px 40px rgba(5, 7, 18, 0.45);
+  --shadow-lg: 0 24px 70px rgba(5, 7, 18, 0.55);
 }
 
-/* Youth: a soft indigo/cyan glow behind the glass panels (fixed to viewport). */
-:root[data-skin='youth'] body {
-  background:
-    radial-gradient(60% 40% at 15% -5%, rgba(168, 85, 247, 0.3), transparent 60%),
-    radial-gradient(50% 35% at 100% 0%, rgba(34, 211, 238, 0.2), transparent 55%), #171528;
-  background-attachment: fixed;
+:root[data-font="large"] {
+  --text-xs: 0.875rem;
+  --text-sm: 0.9375rem;
+  --text-base: 1.0625rem;
+  --text-lg: 1.1875rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.6875rem;
+  --text-3xl: 2.125rem;
 }
 
-/* Youth: heavier display headings. */
-:root[data-skin='youth'] h1,
-:root[data-skin='youth'] h2,
-:root[data-skin='youth'] h3 {
-  font-weight: 800;
-}
+/* ---------------------------------------------------------------------------
+   Base
+--------------------------------------------------------------------------- */
 
-/* The gear sits on the bright gradient: a dark glass pill keeps it readable. */
-:root[data-skin='youth'] .app-header .nika-btn-light {
-  background: rgba(11, 11, 18, 0.4);
-  border-color: rgba(11, 11, 18, 0.3);
-  color: #f2f2ff;
-}
-
-/*
- * Youth: small emoji accents, CSS-only (::before) so the DOM text, roles and
- * accessible names the tests assert stay exactly as before. The `.section-btn`
- * buttons carry a stable `data-section` hook (class/teacher/site).
- */
-:root[data-skin='youth'] .section-btn[data-section='class']::before {
-  content: '🎓';
-}
-
-:root[data-skin='youth'] .section-btn[data-section='teacher']::before {
-  content: '👩‍🏫';
-}
-
-:root[data-skin='youth'] .section-btn[data-section='site']::before {
-  content: '🌐';
-}
-
-:root[data-skin='youth'] .day > h3::before {
-  content: '📅 ';
-}
-
-/* Skins that suppress gradients keep the accent button flat too. */
-:root[data-skin='minimal'][data-accent],
-:root[data-skin='contrast'][data-accent] {
-  --nika-btn-blue-bg-image: none;
-}
-
-/* ---- Font size ------------------------------------------------------------- */
-:root[data-font='large'] {
-  --text-xs: 13px;
-  --text-sm: 15px;
-  --text-base: 17px;
-  --text-lg: 19px;
-  --text-xl: 22px;
-  --text-2xl: 26px;
-}
-
-* {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
   margin: 0;
-  min-height: 100vh;
-  display: grid;
-  place-items: start center;
+  min-height: 100dvh;
   background: var(--color-bg);
   color: var(--color-text);
+  font-family: var(--font-sans);
   font-size: var(--text-base);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  overscroll-behavior-y: none;
 }
 
 #app {
-  width: 100%;
-  max-width: 40rem;
-  padding: var(--space-4) var(--space-4) var(--space-6);
+  min-height: 100dvh;
 }
 
 h1,
 h2,
-h3 {
-  line-height: 1.25;
-  text-wrap: balance;
+h3,
+h4,
+p {
+  margin: 0;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-display);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
 }
 
 h1 {
   font-size: var(--text-2xl);
-  margin: 0 0 var(--space-4);
+  font-weight: 700;
 }
 
 h2 {
-  font-size: var(--text-2xl);
-  margin: 0 0 var(--space-4);
+  font-size: var(--text-xl);
+  font-weight: 700;
 }
 
 h3 {
   font-size: var(--text-lg);
-}
-
-h4 {
-  letter-spacing: 0.01em;
+  font-weight: 600;
 }
 
 a {
   color: var(--color-link);
-  text-underline-offset: 2px;
+  text-decoration: none;
 }
 
-:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
-  border-radius: var(--radius-sm);
+a:hover {
+  text-decoration: underline;
 }
 
 button,
@@ -597,106 +379,169 @@ input,
 select,
 textarea {
   font: inherit;
+  color: inherit;
 }
 
-/* Shared panel/card treatment. */
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+svg {
+  display: block;
+  flex: none;
+}
+
+ul,
+ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+img {
+  max-width: 100%;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--color-accent-soft-strong);
+  color: var(--color-text);
+}
+
+/* ---------------------------------------------------------------------------
+   Shared primitives
+--------------------------------------------------------------------------- */
+
 .card {
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
-  padding: var(--space-4);
+  box-shadow: var(--shadow-xs);
 }
 
-/* ---- Original-style button helpers (global, opt-in) --------------------- */
-.nika-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4em;
-  min-height: 44px;
-  padding: 0.55em 1em;
-  border-radius: var(--nika-radius);
-  font-weight: bold;
-  line-height: 1.2;
-  cursor: pointer;
-  text-decoration: none;
-  box-shadow: var(--nika-shadow);
-  transition:
-    filter 0.12s ease,
-    transform 0.05s ease;
-}
-
-.nika-btn:active {
-  transform: translateY(1px);
-  filter: brightness(0.94);
-}
-
-.nika-btn-block {
-  display: flex;
-  width: 100%;
-}
-
-.nika-btn-blue {
-  border: 1px solid var(--nika-btn-blue-border);
-  background: var(--nika-btn-blue-bg);
-  background-image: var(--nika-btn-blue-bg-image);
-  color: var(--nika-btn-blue-text);
-  text-shadow: var(--nika-btn-blue-text-shadow);
-}
-
-.nika-btn-light {
-  border: 1px solid var(--nika-btn-light-border);
-  background: var(--nika-btn-light-bg);
-  background-image: var(--nika-btn-light-bg-image);
-  color: var(--nika-btn-light-text);
-  text-shadow: var(--nika-btn-light-text-shadow);
-}
-
-.nika-btn-yellow {
-  border: 1px solid var(--nika-btn-yellow-border);
-  background: var(--nika-btn-yellow-bg);
-  background-image: var(--nika-btn-yellow-bg-image);
-  color: var(--nika-btn-yellow-text);
-  text-shadow: var(--nika-btn-yellow-text-shadow);
-}
-
-.nika-btn[aria-pressed='true'],
-.nika-btn.is-active {
-  background-image: var(--nika-pressed-blue-image);
-}
-
-.nika-btn-light[aria-pressed='true'],
-.nika-btn-light.is-active {
-  background-image: var(--nika-pressed-light-image);
-}
-
-.nika-btn-yellow[aria-pressed='true'],
-.nika-btn-yellow.is-active {
-  background-image: var(--nika-pressed-yellow-image);
-}
-
-/* Visually hidden helper for accessible-only text. */
 .visually-hidden {
-  position: absolute;
+  position: absolute !important;
   width: 1px;
   height: 1px;
-  margin: -1px;
   padding: 0;
+  margin: -1px;
   overflow: hidden;
-  clip: rect(0 0 0 0);
+  clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
 }
 
-/* Calm, airy default for interactive controls; components refine as needed. */
+.eyebrow {
+  color: var(--color-subtle);
+  font-size: var(--text-xs);
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.muted {
+  color: var(--color-muted);
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-2);
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.pill-accent {
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+
+/* ---------------------------------------------------------------------------
+   Buttons (shared by legacy and new markup)
+--------------------------------------------------------------------------- */
+
+.nika-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 9px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  font-weight: 650;
+  line-height: 1.2;
+  text-decoration: none;
+  box-shadow: var(--shadow-xs);
+  transition: background-color 0.15s ease, border-color 0.15s ease,
+    color 0.15s ease, transform 0.15s ease;
+}
+
+.nika-btn:hover {
+  background: var(--color-surface-2);
+  text-decoration: none;
+}
+
+.nika-btn:active {
+  transform: translateY(1px);
+}
+
+.nika-btn-blue {
+  border-color: transparent;
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--color-accent) 24%, transparent);
+}
+
+.nika-btn-blue:hover {
+  background: var(--color-accent-hover);
+}
+
+.nika-btn-light {
+  background: var(--color-surface);
+  border-color: var(--color-border);
+}
+
+.nika-btn-yellow {
+  background: var(--color-exchange-soft);
+  border-color: transparent;
+  color: var(--color-exchange);
+}
+
+.nika-btn-block {
+  width: 100%;
+}
+
+/* ---------------------------------------------------------------------------
+   Reduce motion
+--------------------------------------------------------------------------- */
+
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
   *,
   *::before,
   *::after {
-    animation-duration: 0.001ms !important;
+    animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.001ms !important;
-    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
   }
 }

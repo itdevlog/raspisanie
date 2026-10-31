@@ -1,18 +1,12 @@
 <script lang="ts">
-  // W42 — the «Замена»/«Отменён» lesson badge. Tapping it opens a small popover
-  // with the «было → стало» diff carried by the lesson's optional `exchange`
-  // payload (see `services/base_schedule_service.py::_lesson_exchange`).
+  // The «Замена»/«Отменён» lesson badge. Tapping it opens a small popover with
+  // the «было → стало» diff carried by the lesson's optional `exchange` payload.
   //
   // Degrades gracefully: a normal lesson renders nothing; an exchanged/cancelled
   // lesson whose payload has no `exchange` still shows the plain label but opens
-  // no popover. Colours come from the shared tokens so all five skins work.
+  // no popover.
   import type { Lesson } from '../lib/api/types';
-  import {
-    exchangeDiffLines,
-    isCancelled,
-    isExchange,
-    lessonStatusLabel,
-  } from '../lib/schedule-view';
+  import { exchangeDiffLines, isCancelled, isExchange, lessonStatusLabel } from '../lib/schedule-view';
 
   interface Props {
     lesson: Lesson;
@@ -35,8 +29,6 @@
   }
 
   // Close on Escape or a click outside the widget while the popover is open.
-  // The listener is attached only when open (inside an effect, so the opening
-  // click that bubbles to `document` has already finished).
   $effect(() => {
     if (!open) {
       return;
@@ -78,6 +70,7 @@
         aria-haspopup="dialog"
         onclick={toggle}
       >
+        <span class="dot" aria-hidden="true"></span>
         {label}
       </button>
 
@@ -105,7 +98,10 @@
       {/if}
     </span>
   {:else}
-    <span class="badge" class:cancelled class:exchanged>{label}</span>
+    <span class="badge" class:cancelled class:exchanged>
+      <span class="dot" aria-hidden="true"></span>
+      {label}
+    </span>
   {/if}
 {/if}
 
@@ -119,17 +115,23 @@
     position: relative;
     display: inline-flex;
     align-items: center;
-    justify-content: center;
+    gap: 5px;
     white-space: nowrap;
-    padding: 1px var(--space-2);
+    padding: 2px var(--space-2);
     border: none;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     font-size: var(--text-xs);
-    font-weight: bold;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
+    font-weight: 650;
+    line-height: 1.5;
     color: var(--color-muted);
     background: var(--color-surface-2);
+  }
+
+  .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
   }
 
   button.badge {
@@ -162,18 +164,15 @@
     top: calc(100% + var(--space-2));
     right: 0;
     z-index: 20;
-    min-width: 12rem;
-    max-width: min(18rem, 80vw);
-    padding: var(--space-3);
+    min-width: 13rem;
+    max-width: min(19rem, 82vw);
+    padding: var(--space-4);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-md);
     background: var(--color-surface);
-    box-shadow: var(--shadow-md);
+    box-shadow: var(--shadow-lg);
     color: var(--color-text);
     text-align: left;
-    text-transform: none;
-    letter-spacing: normal;
-    font-weight: normal;
   }
 
   .close {
@@ -189,13 +188,12 @@
     border: none;
     border-radius: 50%;
     background: var(--color-surface-2);
-    color: var(--color-text);
+    color: var(--color-muted);
     font-size: var(--text-base);
     line-height: 1;
     cursor: pointer;
   }
 
-  /* Touch target ≥ 44px for the close control too. */
   .close::after {
     content: '';
     position: absolute;
@@ -210,9 +208,7 @@
   .note {
     margin: 0 0 var(--space-2);
     font-size: var(--text-xs);
-    font-weight: bold;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
+    font-weight: 650;
     color: var(--color-muted);
   }
 
@@ -226,34 +222,52 @@
     margin: 0;
     padding: 0;
     display: grid;
-    gap: var(--space-1);
+    gap: var(--space-2);
   }
 
   .row {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: 3.75rem minmax(0, 1fr);
+    gap: 2px var(--space-2);
     align-items: baseline;
-    gap: var(--space-1) var(--space-2);
     font-size: var(--text-sm);
   }
 
   .field {
-    min-width: 4.5rem;
+    grid-row: span 2;
     font-size: var(--text-xs);
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
     color: var(--color-muted);
   }
 
   .from {
     color: var(--color-muted);
+    text-decoration: line-through;
+    text-decoration-color: color-mix(in srgb, var(--color-muted) 45%, transparent);
+    overflow-wrap: anywhere;
   }
 
   .arrow {
-    color: var(--color-muted);
+    display: none;
   }
 
   .to {
-    font-weight: bold;
+    font-weight: 650;
+    overflow-wrap: anywhere;
+  }
+
+  @media (min-width: 480px) {
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+    }
+
+    .field {
+      min-width: 4rem;
+    }
+
+    .arrow {
+      display: inline;
+      color: var(--color-subtle);
+    }
   }
 </style>

@@ -2,21 +2,13 @@
   // App shell driven by the History-API router. The URL mirrors the share
   // scheme (`/s/{school}/{kind}/{name}?date=…`), so a deep link opens the right
   // screen and back/forward work.
-  //
-  // Navigation model: the LANDING (`/`, the original Nikasoft home) offers the
-  // school picker, favorites and large section buttons. Choosing a section opens
-  // the per-kind LIST (`/list/{kind}`); tapping a name opens its SCHEDULE
-  // (`/s/...`). A gear in the header opens SETTINGS (`/settings`). The kind tab
-  // bar lives on the list screen (compact switcher).
-  //
-  // A `router` prop is injectable so tests can drive navigation with a fake
-  // browser env; production uses the default `route` store.
   import Home from './routes/Home.svelte';
   import List from './routes/List.svelte';
   import Schedule from './routes/Schedule.svelte';
   import Tools from './routes/Tools.svelte';
   import Settings from './routes/Settings.svelte';
   import Variants from './routes/Variants.svelte';
+  import Icon from './components/Icon.svelte';
   import { untrack } from 'svelte';
   import {
     api as defaultApi,
@@ -248,6 +240,10 @@
 
   /** Open the per-kind list screen for `kind`. */
   function openList(kind: ScheduleKind): void {
+    const current = router.route;
+    if (current.view === 'list' && current.kind === kind && selection.kind === kind) {
+      return;
+    }
     selection.selectKind(kind);
     router.navigate({ view: 'list', kind });
   }
@@ -291,8 +287,24 @@
   const showSchedule = $derived(
     currentRoute.view === 'schedule' && currentRoute.school !== null && currentRoute.name !== null,
   );
+  // A bare `/schedule` falls back to Home; keep the nav highlight truthful.
+  const navView = $derived(currentRoute.view === 'schedule' && !showSchedule ? 'home' : currentRoute.view);
+
+  // Every screen starts at the top. Without this, opening Variants from the
+  // bottom of Settings (or a favorite from a long Home) lands mid-page.
+  $effect(() => {
+    const viewName = currentRoute.view;
+    if (typeof document === 'undefined' || !viewName) {
+      return;
+    }
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+  });
 
   function goHome(): void {
+    if (router.route.view === 'home') {
+      return;
+    }
     router.goTo('home');
   }
 
@@ -342,51 +354,57 @@
 </script>
 
 <main>
-  <!-- Persistent blue header bar, mirroring the original site: the selected
-       school name plus the «Обновлено» timestamp, and the settings gear. -->
   <header class="app-header">
     <div class="header-row">
-      <h1 class="app-header-title">{selectedSchool?.name ?? 'Расписание'}</h1>
-      {#if pushSupported}
+      <div class="brand" aria-hidden="true">
+        <Icon name="calendar" size={19} strokeWidth={2} />
+      </div>
+      <div class="header-titles">
+        <span class="header-kicker">Расписание</span>
+        <h1 class="app-header-title">{selectedSchool?.name ?? 'Расписание'}</h1>
+      </div>
+      <div class="header-actions">
+        {#if pushSupported}
+          <button
+            type="button"
+            class="bell nika-btn nika-btn-light icon-btn"
+            class:on={bellOn}
+            class:inactive={!hasNotificationTarget}
+            aria-label="Уведомления"
+            aria-pressed={bellOn}
+            disabled={pushState === 'busy'}
+            onclick={toggleNotifications}
+          >
+            <svg class="bell-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path
+                class="bell-body"
+                d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+              <path
+                d="M13.73 21a2 2 0 0 1-3.46 0"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </button>
+        {/if}
         <button
           type="button"
-          class="bell nika-btn nika-btn-light"
-          class:on={bellOn}
-          class:inactive={!hasNotificationTarget}
-          aria-label="Уведомления"
-          aria-pressed={bellOn}
-          disabled={pushState === 'busy'}
-          onclick={toggleNotifications}
+          class="gear nika-btn nika-btn-light icon-btn"
+          aria-label="Настройки"
+          onclick={() => router.goTo('settings')}
         >
-          <svg class="bell-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-            <path
-              class="bell-body"
-              d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            />
-            <path
-              d="M13.73 21a2 2 0 0 1-3.46 0"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            />
-          </svg>
+          <Icon name="settings" size={20} />
         </button>
-      {/if}
-      <button
-        type="button"
-        class="gear nika-btn nika-btn-light"
-        aria-label="Настройки"
-        onclick={() => router.goTo('settings')}
-      >
-        <span aria-hidden="true">⚙</span>
-      </button>
+      </div>
     </div>
     {#if selectedSchool?.updated || (showHomepageLink && selectedSchool)}
       <div class="app-header-sub">
@@ -403,181 +421,342 @@
     {/if}
   </header>
 
-  {#if view === 'settings'}
-    <Settings
-      {settings}
-      {selection}
-      {schoolStrikeoutFreeLsn}
-      {pushSupported}
-      {pushEnable}
-      {pushDisable}
-      onBack={goHome}
-      onOpenVariants={() => router.goTo('variants')}
-    />
-  {:else if view === 'variants'}
-    <Variants {client} {selection} {today} onBack={goHome} />
-  {:else if view === 'tools'}
-    <Tools {client} {selection} {today} onBack={backToList} />
-  {:else if showSchedule}
-    <Schedule
-      {client}
-      {selection}
-      {today}
-      {favorites}
-      {pinnedDate}
-      {strikeoutFreeLsn}
-      showLessonTime={settings.showLessonTime}
-      scheduleView={settings.scheduleView}
-      pushQuietHours={settings.pushQuietHours}
-      {pushSupported}
-      {pushEnable}
-      {pushDisable}
-      notificationsEnabled={settings.notificationsEnabled}
-      onNotificationsChange={(on) => settings.setNotificationsEnabled(on)}
-      onOpenDay={openDay}
-      onBack={backToList}
-      onHome={goHome}
-    />
-  {:else if view === 'list'}
-    <List
-      {client}
-      {selection}
-      {favorites}
-      onKindChange={handleKindChange}
-      onOpenEntity={openEntity}
-      onOpenFreeRooms={() => router.goTo('tools')}
-      onBack={goHome}
-    />
-  {:else}
-    <Home
-      {client}
-      {selection}
-      {today}
-      {favorites}
-      onOpenList={openList}
-      onOpenEntity={openEntity}
-    />
-  {/if}
+  <div class="app-content">
+    {#if view === 'settings'}
+      <Settings
+        {settings}
+        {selection}
+        {schoolStrikeoutFreeLsn}
+        {pushSupported}
+        {pushEnable}
+        {pushDisable}
+        onBack={goHome}
+        onOpenVariants={() => router.goTo('variants')}
+      />
+    {:else if view === 'variants'}
+      <Variants {client} {selection} {today} onBack={goHome} />
+    {:else if view === 'tools'}
+      <Tools {client} {selection} {today} onBack={backToList} />
+    {:else if showSchedule}
+      <Schedule
+        {client}
+        {selection}
+        {today}
+        {favorites}
+        {pinnedDate}
+        {strikeoutFreeLsn}
+        showLessonTime={settings.showLessonTime}
+        scheduleView={settings.scheduleView}
+        pushQuietHours={settings.pushQuietHours}
+        {pushSupported}
+        {pushEnable}
+        {pushDisable}
+        notificationsEnabled={settings.notificationsEnabled}
+        onNotificationsChange={(on) => settings.setNotificationsEnabled(on)}
+        onOpenDay={openDay}
+        onBack={backToList}
+        onHome={goHome}
+      />
+    {:else if view === 'list'}
+      <List
+        {client}
+        {selection}
+        {favorites}
+        onKindChange={handleKindChange}
+        onOpenEntity={openEntity}
+        onOpenFreeRooms={() => router.goTo('tools')}
+        onBack={goHome}
+      />
+    {:else}
+      <Home
+        {client}
+        {selection}
+        {today}
+        {favorites}
+        onOpenList={openList}
+        onOpenEntity={openEntity}
+      />
+    {/if}
+  </div>
+
+  <nav class="app-nav" aria-label="Основная навигация">
+    <a
+      class="nav-link"
+      class:is-active={navView === 'home'}
+      href="/"
+      aria-current={navView === 'home' ? 'page' : undefined}
+      onclick={(event) => {
+        event.preventDefault();
+        goHome();
+      }}
+    >
+      <Icon name="home" size={21} />
+      <span>Главная</span>
+    </a>
+    <a
+      class="nav-link"
+      class:is-active={navView === 'list' || navView === 'tools'}
+      href="/list/{selection.kind}"
+      aria-current={navView === 'list' || navView === 'tools' ? 'page' : undefined}
+      onclick={(event) => {
+        event.preventDefault();
+        openList(selection.kind);
+      }}
+    >
+      <Icon name="grid" size={21} />
+      <span>Разделы</span>
+    </a>
+    <a
+      class="nav-link"
+      class:is-active={navView === 'schedule'}
+      href="/schedule"
+      aria-current={navView === 'schedule' ? 'page' : undefined}
+      onclick={(event) => {
+        event.preventDefault();
+        openSchedule();
+      }}
+    >
+      <Icon name="calendar" size={21} />
+      <span>Расписание</span>
+    </a>
+    <a
+      class="nav-link"
+      class:is-active={navView === 'settings' || navView === 'variants'}
+      href="/settings"
+      aria-current={navView === 'settings' || navView === 'variants' ? 'page' : undefined}
+      onclick={(event) => {
+        event.preventDefault();
+        router.goTo('settings');
+      }}
+    >
+      <Icon name="settings" size={21} />
+      <span>Настройки</span>
+    </a>
+  </nav>
 </main>
 
 <style>
   main {
+    min-height: 100dvh;
     text-align: left;
+    padding-bottom: calc(var(--nav-height) + 28px);
   }
 
-  /* Rounded card header: an inset panel with the original bar palette so it
-     reads as a polished card instead of a hard-edged full-bleed bar. Radius,
-     shadow and text-shadow all come from tokens, so every skin adapts. */
   .app-header {
-    margin: 0 0 var(--space-4);
-    padding: var(--space-3) var(--space-4);
-    border: 1px solid var(--nika-header-border);
-    border-radius: var(--radius-lg);
-    background: var(--nika-header-bg);
-    background-image: var(--nika-header-bg-image);
-    color: var(--nika-header-text);
-    text-shadow: var(--nika-header-text-shadow);
-    box-shadow: var(--shadow-sm);
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    margin: 0;
+    padding: 10px max(16px, env(safe-area-inset-left)) 10px max(16px, env(safe-area-inset-right));
+    border-bottom: 1px solid var(--color-border);
+    background: color-mix(in srgb, var(--color-surface) 88%, transparent);
+    backdrop-filter: blur(18px) saturate(1.25);
+    -webkit-backdrop-filter: blur(18px) saturate(1.25);
+  }
+
+  .header-row,
+  .app-header-sub,
+  .bell-hint {
+    width: min(100%, var(--page-max));
+    margin-inline: auto;
   }
 
   .header-row {
     display: flex;
     align-items: center;
-    gap: var(--space-3);
+    gap: 12px;
+    min-height: 48px;
+  }
+
+  .brand {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    flex: none;
+    border-radius: 13px;
+    background: linear-gradient(145deg, var(--color-accent), var(--color-accent-hover));
+    color: var(--color-accent-contrast);
+    box-shadow: 0 6px 16px color-mix(in srgb, var(--color-accent) 28%, transparent);
+  }
+
+  .header-titles {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .header-kicker {
+    display: block;
+    margin-bottom: 1px;
+    color: var(--color-subtle);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    line-height: 1.2;
+    text-transform: uppercase;
   }
 
   .app-header-title {
-    flex: 1;
     margin: 0;
-    font-size: var(--text-xl);
-    font-weight: bold;
-    line-height: 1.2;
+    overflow: hidden;
+    color: var(--color-text);
+    font-size: clamp(1.0625rem, 2.6vw, 1.25rem);
+    font-weight: 750;
+    letter-spacing: -0.025em;
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
-  /* Both header controls share a consistent 44px height in the centred row. */
-  .site-link,
-  .gear {
-    flex: none;
-    display: inline-flex;
+  .header-actions {
+    display: flex;
     align-items: center;
-    min-height: 44px;
-  }
-
-  /* Stay legible on every header palette (skins recolour the header text). */
-  .site-link {
-    color: inherit;
-  }
-
-  .gear {
-    min-width: 44px;
-    padding: 0;
-    font-size: var(--text-lg);
-    line-height: 1;
-  }
-
-  /* Push master switch: an inline SVG so it recolours with the active skin,
-     sized/aligned to the gear so the header row stays even. */
-  .bell {
+    gap: 6px;
     flex: none;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 44px;
-    min-height: 44px;
+  }
+
+  .icon-btn {
+    width: 42px;
+    height: 42px;
+    min-height: 42px;
+    min-width: 42px;
     padding: 0;
+    border: 1px solid transparent;
+    border-radius: 13px;
+    background: transparent;
+    box-shadow: none;
     color: var(--color-muted);
   }
 
+  .icon-btn:hover {
+    background: var(--color-surface-2);
+    color: var(--color-text);
+  }
+
   .bell.on {
+    background: var(--color-accent-soft);
     color: var(--color-accent);
   }
 
-  /* A filled bell body is the non-colour cue for "on": on the `minimal` skin the
-     muted/accent greys alone are easy to confuse (WCAG 1.4.1), and colour
-     blindness must not hide the state. */
   .bell.on .bell-body {
     fill: currentColor;
   }
 
-  /* Muted while there is no class to subscribe; still tappable so a tap can
-     explain why nothing happens. */
   .bell.inactive {
-    opacity: 0.6;
+    opacity: 0.55;
   }
 
   .bell:disabled {
-    opacity: 0.6;
+    opacity: 0.55;
     cursor: default;
   }
 
-  .bell-hint {
-    margin: var(--space-1) 0 0;
-    font-size: var(--text-sm);
-    color: inherit;
-    opacity: 0.9;
-  }
-
   .bell-icon {
-    display: block;
-    width: 22px;
-    height: 22px;
+    width: 21px;
+    height: 21px;
   }
 
-  .app-header-subtitle {
-    margin: 0;
-    font-size: var(--text-sm);
-    font-style: italic;
-    font-weight: normal;
-    opacity: 0.95;
-  }
-
-  /* Second header row: the «Обновлено» timestamp with the school-site link. */
   .app-header-sub {
     display: flex;
     align-items: center;
     justify-content: space-between;
     flex-wrap: wrap;
-    gap: var(--space-2) var(--space-3);
-    margin-top: 2px;
+    gap: 4px 14px;
+    padding: 2px 0 0 52px;
+    color: var(--color-muted);
+    font-size: var(--text-xs);
+  }
+
+  .app-header-subtitle {
+    font-style: normal;
+    font-weight: 500;
+  }
+
+  .site-link {
+    color: var(--color-accent);
+    font-weight: 650;
+    text-decoration: none;
+  }
+
+  .site-link:hover {
+    text-decoration: underline;
+  }
+
+  .bell-hint {
+    padding: 8px 0 2px 52px;
+    color: var(--color-muted);
+    font-size: var(--text-xs);
+    font-weight: 600;
+  }
+
+  .app-content {
+    width: min(100%, var(--page-max));
+    margin-inline: auto;
+    padding: 20px max(16px, env(safe-area-inset-left)) 0 max(16px, env(safe-area-inset-right));
+  }
+
+  .app-nav {
+    position: fixed;
+    right: 50%;
+    bottom: max(14px, env(safe-area-inset-bottom));
+    z-index: 40;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(64px, 1fr));
+    width: min(calc(100% - 24px), 30rem);
+    padding: 6px;
+    transform: translateX(50%);
+    border: 1px solid color-mix(in srgb, var(--color-border) 80%, transparent);
+    border-radius: 22px;
+    background: color-mix(in srgb, var(--color-surface) 88%, transparent);
+    box-shadow: var(--shadow-md);
+    backdrop-filter: blur(20px) saturate(1.3);
+    -webkit-backdrop-filter: blur(20px) saturate(1.3);
+  }
+
+  .nav-link {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-height: 52px;
+    border-radius: 16px;
+    color: var(--color-muted);
+    font-size: 0.6875rem;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+    text-decoration: none;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+
+  .nav-link:hover {
+    background: var(--color-surface-2);
+    color: var(--color-text);
+    text-decoration: none;
+  }
+
+  .nav-link.is-active {
+    background: var(--color-accent-soft);
+    color: var(--color-accent);
+  }
+
+  @media (min-width: 720px) {
+    .app-header {
+      padding-top: 12px;
+      padding-bottom: 12px;
+    }
+
+    .app-nav {
+      grid-template-columns: repeat(4, 1fr);
+      width: 27rem;
+      padding: 5px;
+    }
+
+    .nav-link {
+      flex-direction: row;
+      gap: 8px;
+      min-height: 46px;
+      font-size: 0.75rem;
+    }
   }
 </style>

@@ -1,16 +1,11 @@
 <script lang="ts">
-  // Dispatcher for a single day's body: the shared day chrome (heading and
+  // Dispatcher for a single day's body: shared day chrome (heading and
   // notices) plus the chosen lesson layout. The real Schedule screen and the
-  // `/variants` comparison both render through here, so the preview can never
-  // drift from the live screen.
+  // `/variants` comparison both render through here.
   import type { DaySchedule, ScheduleKind } from '../../lib/api/types';
   import type { NowHint } from '../../lib/schedule-view';
   import type { ScheduleView } from '../../lib/stores/settings.svelte';
-  import {
-    dayState,
-    dayTitle,
-    isHiddenFreeLesson,
-  } from '../../lib/schedule-view';
+  import { dayState, dayTitle, isHiddenFreeLesson } from '../../lib/schedule-view';
   import ScheduleCards from './ScheduleCards.svelte';
   import ScheduleNowNext from './ScheduleNowNext.svelte';
   import ScheduleTable from './ScheduleTable.svelte';
@@ -22,10 +17,7 @@
     kind: ScheduleKind;
     /** Which layout to render. */
     view: ScheduleView;
-    /**
-     * W41: gate free-lesson strike-through on `STRIKEOUT_FREE_LSN`
-     * (default `true` when absent).
-     */
+    /** Gate free-lesson strike-through on `STRIKEOUT_FREE_LSN`. */
     strikeoutFreeLsn?: boolean;
     /** Show lesson numbers/times (user setting). */
     showLessonTime?: boolean;
@@ -50,17 +42,13 @@
     showHeading = true,
   }: Props = $props();
 
-  // W41 fix: when `STRIKEOUT_FREE_LSN` is off the site hides free/cancelled
-  // rows. Filter them out first so notices and the empty state reflect what is
-  // actually shown (mirrors `base_schedule_service.py` skipping cancelled items).
   const visibleLessons = $derived(
     day.lessons.filter((lesson) => !isHiddenFreeLesson(lesson, strikeoutFreeLsn)),
   );
   const state = $derived(dayState({ ...day, lessons: visibleLessons }));
 
-  // Highlight the current/next lesson in every layout (not only «Сейчас и
-  // далее») using the server `/now` hint. Nothing is highlighted when there
-  // is no hint, so an empty/evening day is not mislabelled.
+  // Highlight the current/next lesson in every layout using the server
+  // `/now` hint.
   const heroNum = $derived(now?.current ?? now?.next ?? null);
   const heroIsCurrent = $derived(now?.current != null);
 </script>
@@ -84,7 +72,13 @@
     {:else if view === 'table'}
       <ScheduleTable lessons={visibleLessons} {kind} {showLessonTime} {heroNum} {heroIsCurrent} />
     {:else if view === 'timeline'}
-      <ScheduleTimeline lessons={visibleLessons} {kind} {showLessonTime} {heroNum} {heroIsCurrent} />
+      <ScheduleTimeline
+        lessons={visibleLessons}
+        {kind}
+        {showLessonTime}
+        {heroNum}
+        {heroIsCurrent}
+      />
     {:else if view === 'nownext'}
       <ScheduleNowNext lessons={visibleLessons} {kind} {showLessonTime} {now} />
     {/if}
@@ -97,11 +91,12 @@
   }
 
   h3 {
-    font-size: var(--text-base);
-    font-weight: bold;
-    margin: 0 0 var(--space-2);
-    padding-bottom: var(--space-1);
-    border-bottom: 2px solid var(--color-accent);
-    color: var(--color-accent);
+    margin: 0 0 var(--space-3);
+    padding-bottom: var(--space-2);
+    border-bottom: 1px solid var(--color-border);
+    font-size: var(--text-sm);
+    font-weight: 650;
+    color: var(--color-muted);
+    letter-spacing: 0.01em;
   }
 </style>

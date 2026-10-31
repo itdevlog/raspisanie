@@ -1,9 +1,5 @@
 <script lang="ts">
-  // W39 «идёт урок / до начала» widget.
-  //
-  // Presentational: the Home screen owns the `/now` request and passes the
-  // discriminated status + payload in. `current` wins over `next`; when both are
-  // null (day over, weekend, no lessons) a muted notice is shown.
+  // Presentational «идёт урок / до начала» summary.
   import type { AsyncStatus } from '../lib/async.svelte';
   import type { LessonSummary, NowResponse } from '../lib/api/types';
   import { formatDuration } from '../lib/format';
@@ -35,15 +31,19 @@
 </script>
 
 <section class="now">
-  <h3>
-    Сейчас
+  <div class="now-head">
+    <span class="status-dot" class:live={!!current} aria-hidden="true"></span>
+    <h3>Сейчас</h3>
     {#if note}<span class="note">{note}</span>{/if}
-  </h3>
+  </div>
 
   {#if status === 'error'}
     <StateNotice tone="error" title="Не удалось загрузить текущий урок" detail={error ?? ''} />
   {:else if status === 'loading' || status === 'idle'}
-    <p role="status">Загрузка…</p>
+    <p class="loading" role="status">
+      <span class="spinner" aria-hidden="true"></span>
+      Загрузка…
+    </p>
   {:else if current}
     <p class="lesson" role="status">
       <strong>Идёт урок</strong>
@@ -66,68 +66,111 @@
 
 <style>
   .now {
-    margin-bottom: var(--space-5);
+    padding: 2px 2px 4px;
+  }
+
+  .now-head {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-bottom: 7px;
+  }
+
+  .status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--color-subtle);
+  }
+
+  .status-dot.live {
+    background: var(--color-vacation);
+    box-shadow: 0 0 0 3px var(--color-vacation-soft);
   }
 
   h3 {
-    font-size: var(--text-lg);
-    font-weight: 600;
-    letter-spacing: -0.011em;
-    margin: 0 0 var(--space-2);
+    margin: 0;
+    color: var(--color-muted);
+    font-size: var(--text-xs);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
   }
 
-  /* Small pill beside the heading, e.g. «Завтра» on the tomorrow fallback. */
   .note {
     display: inline-block;
-    margin-left: var(--space-2);
-    padding: var(--space-1) var(--space-2);
-    border-radius: var(--radius-sm);
+    padding: 2px 7px;
+    border-radius: var(--radius-pill);
     background: var(--color-accent-soft);
     color: var(--color-accent);
-    font-size: var(--text-xs);
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    vertical-align: middle;
+    font-size: 0.6875rem;
+    font-weight: 700;
   }
 
   .lesson {
-    margin: var(--space-2) 0 var(--space-4);
-    padding: var(--space-5);
-    border-radius: var(--radius-lg);
-    border: 1px solid var(--color-border);
-    background: var(--color-surface);
-    box-shadow: var(--shadow-sm);
+    margin: 0;
+    padding: 11px 12px;
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-2);
   }
 
   .lesson strong {
     display: block;
-    font-size: var(--text-xs);
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--color-muted);
+    color: var(--color-subtle);
+    font-size: 0.6875rem;
+    font-weight: 650;
   }
 
   .detail {
     display: block;
-    margin-top: var(--space-2);
-    font-size: var(--text-lg);
-    font-weight: 500;
+    margin-top: 1px;
+    color: var(--color-text);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    line-height: 1.4;
   }
 
   .hint {
     display: block;
-    margin-top: var(--space-1);
-    font-size: var(--text-sm);
+    margin-top: 1px;
     color: var(--color-muted);
+    font-size: var(--text-xs);
   }
 
-  /* Compact «what comes next» line under a running lesson. */
   .next-hint {
-    margin: 0 0 var(--space-4);
-    font-size: var(--text-sm);
+    margin: 7px 2px 0;
+    overflow: hidden;
     color: var(--color-muted);
+    font-size: var(--text-xs);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .loading {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-2);
+    color: var(--color-muted);
+    font-size: var(--text-xs);
+  }
+
+  .spinner {
+    width: 14px;
+    height: 14px;
+    border: 2px solid var(--color-track);
+    border-top-color: var(--color-accent);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
   }
 
   [role='status'] {

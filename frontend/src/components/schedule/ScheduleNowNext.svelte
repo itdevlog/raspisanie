@@ -1,8 +1,7 @@
 <script lang="ts">
   // «Сейчас / далее» layout — a hero card for the current/next lesson plus a
   // compact list of the rest. The server `/now` hint (lesson numbers) picks the
-  // hero; without a reliable hint the first lesson is featured. Extracted from
-  // `/variants`.
+  // hero; without a reliable hint the first lesson is featured.
   import type { Lesson, LessonItem, ScheduleKind } from '../../lib/api/types';
   import {
     isCancelled,
@@ -33,7 +32,6 @@
     is_method_hour: false,
   };
 
-  /** A lesson's items, or a single placeholder so free slots still render. */
   function effectiveItems(lesson: Lesson): LessonItem[] {
     return lesson.items.length > 0 ? lesson.items : [EMPTY_ITEM];
   }
@@ -41,8 +39,6 @@
   const showTeacher = $derived(kind !== 'teacher');
   const showRoom = $derived(kind !== 'room');
   const pick = $derived(pickNowNext(lessons, now));
-  // The hero lesson's position in the day, so it renders in chronological
-  // order instead of being lifted above the rest.
   const heroIndex = $derived(pick.hero ? lessons.indexOf(pick.hero) : -1);
 </script>
 
@@ -59,10 +55,10 @@
             class:cancelled={isCancelled(hero)}
             class:exchange={isExchange(hero) && !isCancelled(hero)}
           >
-            <span class="hero-eyebrow">{pick.heroIsCurrent ? 'Сейчас' : 'Далее'}</span>
             <div class="hero-top">
+              <span class="hero-eyebrow">{pick.heroIsCurrent ? 'Сейчас' : 'Далее'}</span>
               {#if showLessonTime}
-                <span class="clock hero-clock">{lessonTime(hero)}</span>
+                <span class="hero-clock">{lessonTime(hero)}</span>
                 <span class="num">Урок {hero.num}</span>
               {/if}
               <ExchangeBadge lesson={hero} />
@@ -73,7 +69,7 @@
                   <span class="subject hero-subject" class:method={item.is_method_hour}>
                     {itemSubjectLabel(item)}
                   </span>
-                  <div class="hero-meta">
+                  <div class="meta">
                     {#if item.groups}
                       <span class="group">{item.groups}</span>
                     {/if}
@@ -96,8 +92,10 @@
           class:exchange={isExchange(lesson) && !isCancelled(lesson)}
         >
           {#if showLessonTime}
-            <span class="num">{lesson.num}</span>
-            <span class="clock">{lessonTime(lesson)}</span>
+            <span class="rest-time">
+              <span class="num">{lesson.num}</span>
+              <span class="clock">{lessonTime(lesson)}</span>
+            </span>
           {/if}
           <div class="rest-body">
             {#each effectiveItems(lesson) as item (item)}
@@ -105,15 +103,17 @@
                 <span class="subject" class:method={item.is_method_hour}
                   >{itemSubjectLabel(item)}</span
                 >
-                {#if item.groups}
-                  <span class="group">{item.groups}</span>
-                {/if}
-                {#if showTeacher && item.teacher}
-                  <span class="teacher">{item.teacher}</span>
-                {/if}
-                {#if showRoom && item.room}
-                  <span class="chip">{item.room}</span>
-                {/if}
+                <div class="meta">
+                  {#if item.groups}
+                    <span class="group">{item.groups}</span>
+                  {/if}
+                  {#if showTeacher && item.teacher}
+                    <span class="teacher">{item.teacher}</span>
+                  {/if}
+                  {#if showRoom && item.room}
+                    <span class="chip">{item.room}</span>
+                  {/if}
+                </div>
               </div>
             {/each}
           </div>
@@ -125,64 +125,78 @@
 {/if}
 
 <style>
-  .hero {
+  .rest {
+    list-style: none;
+    margin: 0;
+    padding: 0;
     display: grid;
     gap: var(--space-2);
+  }
+
+  .hero-item {
+    margin-bottom: var(--space-1);
+  }
+
+  .hero {
+    display: grid;
+    gap: var(--space-3);
     padding: var(--space-4);
-    border: 1px solid var(--color-border);
-    border-left: 6px solid var(--color-accent);
+    border: 1px solid color-mix(in srgb, var(--color-accent) 32%, var(--color-border));
     border-radius: var(--radius-lg);
-    background: var(--color-surface);
-    box-shadow: var(--shadow-md);
+    background:
+      radial-gradient(120% 100% at 100% 0%, var(--color-accent-soft) 0%, transparent 70%),
+      var(--color-surface);
+    box-shadow: var(--shadow-sm);
   }
 
   .hero.cancelled {
-    border-left-color: var(--color-cancel);
+    border-color: color-mix(in srgb, var(--color-cancel) 32%, var(--color-border));
+    background: var(--color-cancel-soft);
   }
 
   .hero.exchange {
-    border-left-color: var(--color-exchange);
-  }
-
-  .hero-eyebrow {
-    font-size: var(--text-xs);
-    font-weight: bold;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--color-muted);
+    border-color: color-mix(in srgb, var(--color-exchange) 32%, var(--color-border));
+    background: var(--color-exchange-soft);
   }
 
   .hero-top {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: var(--space-2);
-  }
-
-  .hero-clock {
-    font-size: var(--text-lg);
-    font-weight: bold;
-    color: var(--lesson-time);
-  }
-
-  .hero-top .num {
-    font-size: var(--text-sm);
-    color: var(--lesson-num);
-  }
-
-  .hero-subject {
-    font-size: var(--text-xl);
-  }
-
-  .hero-meta {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2);
   }
 
-  /* A split lesson renders one block per group; the stacked gap keeps each
-     group's subject/teacher/room visually distinct. */
+  .hero-eyebrow {
+    padding: 2px var(--space-2);
+    border-radius: var(--radius-pill);
+    background: var(--color-accent);
+    color: var(--color-accent-contrast);
+    font-size: var(--text-xs);
+    font-weight: 700;
+    line-height: 1.4;
+  }
+
+  .hero.cancelled .hero-eyebrow {
+    background: var(--color-cancel);
+  }
+
+  .hero.exchange .hero-eyebrow {
+    background: var(--color-exchange);
+  }
+
+  .hero-clock {
+    font-size: var(--text-lg);
+    font-weight: 700;
+    color: var(--color-text);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hero-top .num {
+    font-size: var(--text-sm);
+    color: var(--color-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
   .hero-items {
     display: grid;
     gap: var(--space-3);
@@ -193,67 +207,87 @@
     gap: var(--space-1);
   }
 
-  .rest {
-    list-style: none;
-    margin: var(--space-3) 0 0;
-    padding: 0;
+  .hero-subject {
+    font-size: var(--text-xl);
+    line-height: 1.25;
   }
 
   .rest-item {
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
-    gap: var(--space-2);
-    padding: var(--space-2) 0;
-    border-bottom: 1px solid var(--color-border);
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+  }
+
+  .rest-time {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1px;
+    min-width: 3.25rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .rest-time .num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 50%;
+    background: var(--color-surface-2);
+    font-size: var(--text-xs);
+    font-weight: 700;
+    color: var(--color-muted);
+  }
+
+  .rest-item .clock {
+    font-size: var(--text-xs);
+    color: var(--color-muted);
+    white-space: nowrap;
   }
 
   .rest-body {
     flex: 1;
-    min-width: 8rem;
+    min-width: 9rem;
     display: grid;
     gap: var(--space-2);
   }
 
   .rest-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: var(--space-2);
-  }
-
-  .rest-item .num {
-    min-width: 1.2em;
-    font-weight: bold;
-    color: var(--lesson-num);
-  }
-
-  .rest-item .clock {
-    min-width: 6rem;
-    font-size: var(--text-sm);
-    color: var(--lesson-time);
-  }
-
-  .rest-item .subject {
-    flex: 1;
-    min-width: 8rem;
-    font-size: var(--text-base);
+    display: grid;
+    gap: 2px;
   }
 
   .subject {
-    font-weight: 700;
-    line-height: 1.25;
-    color: var(--lesson-subject);
+    font-weight: 650;
+    line-height: 1.3;
+    color: var(--color-text);
   }
 
   .subject.method {
     font-style: italic;
   }
 
+  .rest-item .subject {
+    font-size: var(--text-base);
+  }
+
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+  }
+
   .group {
     font-size: var(--text-xs);
-    font-weight: bold;
-    color: var(--lesson-group);
+    font-weight: 700;
+    color: var(--color-accent);
   }
 
   .teacher {
@@ -262,20 +296,15 @@
   }
 
   .chip {
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
     padding: 1px var(--space-2);
-    border-radius: 999px;
-    border: 1px solid var(--color-border);
+    border-radius: var(--radius-pill);
     background: var(--color-surface-2);
     font-size: var(--text-xs);
-    font-weight: bold;
-    color: var(--lesson-room);
+    font-weight: 600;
+    color: var(--color-muted);
     white-space: nowrap;
-  }
-
-  .clock,
-  .num {
-    font-variant-numeric: tabular-nums;
   }
 
   .cancelled .subject {

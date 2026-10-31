@@ -1,12 +1,8 @@
 <script lang="ts">
-  // W21 free-rooms view: pick a lesson inline (no window.prompt) and show the
-  // rooms that are free for that lesson on a given date.
-  //
-  // Stateful but client-agnostic: the parent screen owns the API call. This
-  // component renders the inline lesson selector, the date label and the result
-  // list, and reports the chosen lesson via `onLessonChange`.
+  // Free-rooms view: pick a lesson inline and show free rooms for a date.
   import { LESSONS_PER_DAY, lessonNumbers } from '../lib/schedule-view';
   import StateNotice from './StateNotice.svelte';
+  import Icon from './Icon.svelte';
 
   interface Props {
     /** Date the free-rooms answer is for, as `DD.MM.YYYY` (server today). */
@@ -35,7 +31,10 @@
 </script>
 
 <section class="free-rooms">
-  <h3>Свободные кабинеты</h3>
+  <div class="head">
+    <span class="head-icon" aria-hidden="true"><Icon name="door" size={20} /></span>
+    <h3>Свободные кабинеты</h3>
+  </div>
 
   <div class="controls">
     <label class="field">
@@ -52,7 +51,10 @@
   </div>
 
   {#if status === 'loading' || status === 'idle'}
-    <p class="loading" role="status">Загрузка…</p>
+    <div class="loading" role="status">
+      <span class="spinner" aria-hidden="true"></span>
+      Загрузка…
+    </div>
   {:else if status === 'error'}
     <StateNotice
       tone="error"
@@ -71,69 +73,109 @@
 </section>
 
 <style>
+  .head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .head-icon {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    background: var(--color-free-soft);
+    color: var(--color-free);
+  }
+
   h3 {
+    margin: 0;
     font-size: var(--text-lg);
-    font-weight: 600;
-    letter-spacing: -0.011em;
-    margin: 0 0 var(--space-2);
+    font-weight: 750;
   }
 
   .controls {
     display: flex;
     align-items: flex-end;
-    gap: var(--space-4);
-    margin-bottom: var(--space-3);
+    gap: 12px;
+    margin-bottom: 14px;
+    padding: 12px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
   }
 
   .field {
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
-    font-size: var(--text-sm);
+    gap: 5px;
     color: var(--color-muted);
+    font-size: var(--text-xs);
+    font-weight: 650;
   }
 
   select {
     min-height: 44px;
-    padding: var(--space-2) var(--space-3);
-    border-radius: var(--radius-sm);
+    min-width: 96px;
+    padding: 8px 34px 8px 12px;
     border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
     background: var(--color-surface);
     color: var(--color-text);
-    transition:
-      background-color 0.15s,
-      border-color 0.15s,
-      color 0.15s;
+    font-size: var(--text-sm);
+    font-weight: 600;
   }
 
   .date {
-    margin: 0 0 var(--space-1);
-    padding: var(--space-1) var(--space-3);
-    border-radius: var(--radius-sm);
-    background: var(--color-surface-2);
-    font-size: var(--text-sm);
+    margin: 0 0 5px auto;
     color: var(--color-muted);
+    font-size: var(--text-xs);
   }
 
   .rooms {
-    list-style: none;
-    margin: var(--space-3) 0 0;
-    padding: 0;
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-2);
+    gap: 8px;
+    margin-top: 12px;
   }
 
   .rooms li {
-    padding: var(--space-2) var(--space-4);
+    min-width: 58px;
+    padding: 11px 14px;
+    border: 1px solid var(--color-border);
     border-radius: var(--radius-sm);
-    background: var(--color-surface-2);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font-size: var(--text-sm);
+    font-weight: 700;
+    text-align: center;
+    box-shadow: var(--shadow-xs);
   }
 
   .loading {
-    margin: var(--space-4) 0;
-    font-size: var(--text-sm);
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 18px 4px;
     color: var(--color-muted);
+    font-size: var(--text-sm);
+  }
+
+  .spinner {
+    width: 16px;
+    height: 16px;
+    border: 2px solid var(--color-track);
+    border-top-color: var(--color-accent);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
   }
 
   [role='status'] {

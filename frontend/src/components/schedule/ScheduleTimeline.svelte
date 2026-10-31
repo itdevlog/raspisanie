@@ -1,6 +1,6 @@
 <script lang="ts">
   // «Таймлайн» layout — a vertical time gutter with a dot per lesson and the
-  // inter-lesson gaps drawn as visible breaks. Extracted from `/variants`.
+  // inter-lesson gaps drawn as visible breaks.
   import type { Lesson, LessonItem, ScheduleKind } from '../../lib/api/types';
   import { isCancelled, isExchange, itemSubjectLabel, lessonTime } from '../../lib/schedule-view';
   import { formatDuration } from '../../lib/format';
@@ -32,7 +32,6 @@
     is_method_hour: false,
   };
 
-  /** A lesson's items, or a single placeholder so free slots still render. */
   function effectiveItems(lesson: Lesson): LessonItem[] {
     return lesson.items.length > 0 ? lesson.items : [EMPTY_ITEM];
   }
@@ -116,42 +115,47 @@
 
   .tl-item {
     display: grid;
-    grid-template-columns: 6rem 1rem 1fr;
+    grid-template-columns: 5rem 1.25rem minmax(0, 1fr);
     gap: var(--space-2);
     align-items: stretch;
   }
 
   .timeline.no-time .tl-item {
-    grid-template-columns: 1rem 1fr;
+    grid-template-columns: 1.25rem minmax(0, 1fr);
   }
 
   .tl-time {
     display: flex;
     flex-direction: column;
+    align-items: flex-end;
     gap: 2px;
-    padding-top: var(--space-3);
-    text-align: right;
+    padding-top: var(--space-4);
+    font-variant-numeric: tabular-nums;
   }
 
   .tl-time .num {
     font-size: var(--text-xs);
-    font-weight: bold;
-    color: var(--lesson-num);
+    font-weight: 700;
+    color: var(--color-muted);
   }
 
   .tl-time .clock {
-    font-size: var(--text-sm);
-    font-weight: bold;
-    color: var(--lesson-time);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    color: var(--color-muted);
     white-space: nowrap;
   }
 
-  /* The vertical gutter: a continuous line with a dot per lesson. */
   .tl-marker {
     position: relative;
-    background: var(--color-border);
     width: 2px;
     margin: 0 auto;
+    background: var(--color-border);
+  }
+
+  .tl-item:first-child .tl-marker {
+    border-top-left-radius: 2px;
+    border-top-right-radius: 2px;
   }
 
   .tl-marker::before {
@@ -159,11 +163,13 @@
     position: absolute;
     top: var(--space-4);
     left: 50%;
-    width: 10px;
-    height: 10px;
-    margin-left: -5px;
+    width: 9px;
+    height: 9px;
+    margin-left: -4.5px;
+    border: 2px solid var(--color-surface);
     border-radius: 50%;
     background: var(--color-accent);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-accent) 30%, transparent);
   }
 
   .tl-item.cancelled .tl-marker::before {
@@ -175,31 +181,31 @@
   }
 
   .tl-card {
-    position: relative;
-    margin: var(--space-2) 0;
-    padding: var(--space-3);
+    display: grid;
+    gap: var(--space-2);
+    margin: var(--space-1) 0;
+    padding: var(--space-3) var(--space-4);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-md);
     background: var(--color-surface);
   }
 
+  .tl-item:first-child .tl-card {
+    margin-top: 0;
+  }
+
   .tl-item.is-now .tl-card {
-    border-color: var(--color-accent);
-    background: color-mix(in srgb, var(--color-accent) 10%, var(--color-surface));
-    box-shadow: var(--shadow-md);
+    border-color: color-mix(in srgb, var(--color-accent) 40%, var(--color-border));
+    background: var(--color-accent-soft);
   }
 
   .tl-item.is-now .tl-marker::before {
-    transform: scale(1.4);
+    transform: scale(1.3);
   }
 
   .now-eyebrow {
-    display: block;
-    margin-bottom: var(--space-1);
     font-size: var(--text-xs);
-    font-weight: bold;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
+    font-weight: 700;
     color: var(--color-accent);
   }
 
@@ -207,13 +213,15 @@
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    gap: var(--space-2);
+    gap: var(--space-1) var(--space-2);
   }
 
   .subject {
-    font-weight: 700;
-    line-height: 1.25;
-    color: var(--lesson-subject);
+    flex-basis: 100%;
+    font-size: var(--text-base);
+    font-weight: 650;
+    line-height: 1.3;
+    color: var(--color-text);
   }
 
   .subject.method {
@@ -222,8 +230,8 @@
 
   .group {
     font-size: var(--text-xs);
-    font-weight: bold;
-    color: var(--lesson-group);
+    font-weight: 700;
+    color: var(--color-accent);
   }
 
   .teacher {
@@ -232,37 +240,27 @@
   }
 
   .chip {
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
     padding: 1px var(--space-2);
-    border-radius: 999px;
-    border: 1px solid var(--color-border);
+    border-radius: var(--radius-pill);
     background: var(--color-surface-2);
     font-size: var(--text-xs);
-    font-weight: bold;
-    color: var(--lesson-room);
+    font-weight: 600;
+    color: var(--color-muted);
     white-space: nowrap;
-  }
-
-  .clock,
-  .num {
-    font-variant-numeric: tabular-nums;
-  }
-
-  .tl-card .subject {
-    flex-basis: 100%;
-    font-size: var(--text-base);
   }
 
   .tl-gap {
     display: grid;
-    grid-template-columns: 6rem 1rem 1fr;
+    grid-template-columns: 5rem 1.25rem minmax(0, 1fr);
     gap: var(--space-2);
     align-items: center;
-    min-height: var(--space-5);
+    min-height: var(--space-6);
   }
 
   .timeline.no-time .tl-gap {
-    grid-template-columns: 1rem 1fr;
+    grid-template-columns: 1.25rem minmax(0, 1fr);
   }
 
   .tl-gap-line {
@@ -286,8 +284,7 @@
   .tl-gap-label {
     grid-column: 3;
     font-size: var(--text-xs);
-    color: var(--color-muted);
-    font-style: italic;
+    color: var(--color-subtle);
   }
 
   .timeline.no-time .tl-gap-label {
@@ -301,5 +298,21 @@
 
   .exchange .subject {
     color: var(--color-exchange);
+  }
+
+  @media (max-width: 400px) {
+    .tl-item,
+    .tl-gap {
+      grid-template-columns: 4.5rem 1.25rem minmax(0, 1fr);
+    }
+
+    .tl-time .clock {
+      font-size: 0.6875rem;
+      letter-spacing: -0.01em;
+    }
+
+    .tl-card {
+      padding: var(--space-3);
+    }
   }
 </style>

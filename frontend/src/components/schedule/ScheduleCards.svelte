@@ -1,6 +1,6 @@
 <script lang="ts">
-  // «Карточки» layout — one card per lesson: a fixed-width time column plus a
-  // strong subject, muted teacher and room chip. Extracted from `/variants`.
+  // «Карточки» layout — one card per lesson: a compact time rail plus a
+  // strong subject, muted teacher and room chip.
   import type { Lesson, LessonItem, ScheduleKind } from '../../lib/api/types';
   import { isCancelled, isExchange, itemSubjectLabel, lessonTime } from '../../lib/schedule-view';
   import ExchangeBadge from '../ExchangeBadge.svelte';
@@ -52,28 +52,33 @@
       {#if lesson.num === heroNum}
         <span class="now-eyebrow">{heroIsCurrent ? 'Сейчас' : 'Далее'}</span>
       {/if}
+
       {#if showLessonTime}
         <div class="card-time">
           <span class="num">{lesson.num}</span>
           <span class="clock">{lessonTime(lesson)}</span>
         </div>
       {/if}
+
       <div class="card-body">
         {#each effectiveItems(lesson) as item, i (i)}
           <div class="card-item">
             <span class="subject" class:method={item.is_method_hour}>{itemSubjectLabel(item)}</span>
-            {#if item.groups}
-              <span class="group">{item.groups}</span>
-            {/if}
-            {#if showTeacher && item.teacher}
-              <span class="teacher">{item.teacher}</span>
-            {/if}
-            {#if showRoom && item.room}
-              <span class="chip">{item.room}</span>
-            {/if}
+            <div class="meta">
+              {#if item.groups}
+                <span class="group">{item.groups}</span>
+              {/if}
+              {#if showTeacher && item.teacher}
+                <span class="teacher">{item.teacher}</span>
+              {/if}
+              {#if showRoom && item.room}
+                <span class="chip">{item.room}</span>
+              {/if}
+            </div>
           </div>
         {/each}
       </div>
+
       <ExchangeBadge {lesson} />
     </li>
   {/each}
@@ -85,100 +90,116 @@
     margin: 0;
     padding: 0;
     display: grid;
-    gap: var(--space-3);
+    gap: var(--space-2);
   }
 
   .card {
+    position: relative;
     display: grid;
-    grid-template-columns: 5.5rem 1fr auto;
+    grid-template-columns: 5.25rem minmax(0, 1fr) auto;
     gap: var(--space-3);
-    align-items: start;
-    padding: var(--space-3);
+    align-items: center;
+    padding: var(--space-3) var(--space-4);
     border: 1px solid var(--color-border);
-    border-left: 4px solid var(--color-accent);
     border-radius: var(--radius-lg);
     background: var(--color-surface);
-    box-shadow: var(--shadow-sm);
+    transition:
+      border-color 0.15s ease,
+      background 0.15s ease,
+      transform 0.15s ease;
+  }
+
+  .card:hover {
+    border-color: var(--color-border-strong);
   }
 
   .card.no-time {
-    grid-template-columns: 1fr auto;
-  }
-
-  .card.cancelled {
-    border-left-color: var(--color-cancel);
-  }
-
-  .card.exchange {
-    border-left-color: var(--color-exchange);
+    grid-template-columns: minmax(0, 1fr) auto;
   }
 
   .card.is-now {
-    border-left-width: 6px;
-    background: color-mix(in srgb, var(--color-accent) 10%, var(--color-surface));
-    box-shadow: var(--shadow-md);
+    border-color: color-mix(in srgb, var(--color-accent) 40%, var(--color-border));
+    background: var(--color-accent-soft);
   }
 
   .now-eyebrow {
     grid-column: 1 / -1;
+    justify-self: start;
+    margin-bottom: calc(var(--space-1) * -1);
     font-size: var(--text-xs);
-    font-weight: bold;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
+    font-weight: 700;
+    letter-spacing: 0.02em;
     color: var(--color-accent);
   }
 
   .card-time {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: var(--space-1);
+    align-items: flex-start;
   }
 
   .card-time .num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 50%;
+    background: var(--color-surface-2);
     font-size: var(--text-xs);
-    font-weight: bold;
-    color: var(--lesson-num);
+    font-weight: 700;
+    color: var(--color-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .card.is-now .card-time .num {
+    background: var(--color-accent);
+    color: var(--color-accent-contrast);
   }
 
   .card-time .clock {
-    font-size: var(--text-sm);
-    font-weight: bold;
-    color: var(--lesson-time);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    color: var(--color-muted);
     white-space: nowrap;
+    font-variant-numeric: tabular-nums;
   }
 
   .card-body {
     display: grid;
-    gap: var(--space-2);
+    gap: var(--space-3);
     min-width: 0;
   }
 
   .card-item {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: var(--space-2);
-  }
-
-  .card-item .subject {
-    flex-basis: 100%;
-    font-size: var(--text-lg);
+    display: grid;
+    gap: var(--space-1);
   }
 
   .subject {
-    font-weight: 700;
-    line-height: 1.25;
-    color: var(--lesson-subject);
+    font-size: var(--text-base);
+    font-weight: 650;
+    line-height: 1.3;
+    color: var(--color-text);
+    overflow-wrap: anywhere;
   }
 
   .subject.method {
     font-style: italic;
   }
 
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+  }
+
   .group {
     font-size: var(--text-xs);
-    font-weight: bold;
-    color: var(--lesson-group);
+    font-weight: 700;
+    color: var(--color-accent);
   }
 
   .teacher {
@@ -187,20 +208,15 @@
   }
 
   .chip {
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
     padding: 1px var(--space-2);
-    border-radius: 999px;
-    border: 1px solid var(--color-border);
+    border-radius: var(--radius-pill);
     background: var(--color-surface-2);
     font-size: var(--text-xs);
-    font-weight: bold;
-    color: var(--lesson-room);
+    font-weight: 600;
+    color: var(--color-muted);
     white-space: nowrap;
-  }
-
-  .clock,
-  .num {
-    font-variant-numeric: tabular-nums;
   }
 
   .cancelled .subject {
@@ -210,5 +226,18 @@
 
   .exchange .subject {
     color: var(--color-exchange);
+  }
+
+  @media (max-width: 400px) {
+    .card {
+      grid-template-columns: 4.5rem minmax(0, 1fr) auto;
+      padding: var(--space-3);
+      gap: var(--space-2);
+    }
+
+    .card-time .clock {
+      font-size: 0.6875rem;
+      letter-spacing: -0.01em;
+    }
   }
 </style>
