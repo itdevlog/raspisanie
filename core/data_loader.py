@@ -14,6 +14,10 @@ from services.school_types import SchoolData
 
 
 class DataLoader:
+    # В кэше храним только актуальные тела расписаний: по одному на школу
+    # плюс общий жёсткий предел на случай множества base_url.
+    MAX_CACHED_SCHEDULES = 8
+
     def __init__(self):
         self.config = Config()
         self.session = httpx.Client(headers={
@@ -66,6 +70,33 @@ class DataLoader:
                 entry['etag'] = etag
             if last_modified:
                 entry['last_modified'] = last_modified
+
+    def _store_schedule_data(self, base_url: str, url: str, data: SchoolData) -> None:
+        """Кэширует тело расписания, вытесняя старые ревизии.
+
+        Имя файла меняется при каждом обновлении расписания, поэтому ключ по
+        полному URL иначе копил бы все исторические версии в памяти.
+        """
+        self._ensure_cache()
+        with self._cache_lock:
+            for cached_url, entry in list(self._http_cache.items()):
+                if (cached_url != url and entry.get('base_url') == base_url
+                        and 'data' in entry):
+                    del self._http_cache[cached_url]
+
+            # Переносим запись в конец, чтобы порядок словаря отражал свежесть.
+            entry = self._http_cache.pop(url, {})
+            entry['base_url'] = base_url
+            entry['data'] = copy.deepcopy(data)
+            self._http_cache[url] = entry
+
+            data_urls = [
+                cached_url for cached_url, cached in self._http_cache.items()
+                if 'data' in cached
+            ]
+            excess = len(data_urls) - self.MAX_CACHED_SCHEDULES
+            for old_url in data_urls[:max(0, excess)]:
+                self._http_cache.pop(old_url, None)
 
     def get_current_filename(self, check_url: str, max_retries: int | None = None,
                              client: httpx.Client | None = None) -> str | None:
@@ -165,8 +196,7 @@ class DataLoader:
                     return None
 
                 self._store_cache_headers(url, response)
-                with self._cache_lock:
-                    self._http_cache.setdefault(url, {})['data'] = copy.deepcopy(data)
+                self._store_schedule_data(base_url, url, data)
                 return data
 
             except Exception as e:

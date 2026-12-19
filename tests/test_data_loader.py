@@ -178,3 +178,41 @@ def test_load_all_schools_sequential(monkeypatch):
     loader.load_school_data = lambda cfg, max_retries=None, client=None: {'name': cfg['name']}  # type: ignore[assignment,return-value]
     result = loader.load_all_schools_data()
     assert set(result) == {'s1', 's2'}
+
+
+class _RevisionClient:
+    """Отдаёт 200 с телом и ETag; имя файла зависит от URL."""
+
+    def __init__(self):
+        self.headers: dict = {}
+
+    def get(self, url, timeout=None, headers=None):
+        name = url.rsplit('/', 1)[-1]
+        return _FakeResponse(
+            f'var NIKA={{"file": "{name}"}};',
+            status_code=200,
+            headers={'etag': f'"{name}"'},
+        )
+
+    def close(self):
+        pass
+
+
+def test_cache_evicts_previous_file_for_same_school():
+    loader = _bare_loader()
+    loader.session = _RevisionClient()
+    first = loader.download_schedule_data('https://b/', 'old.js', max_retries=1)
+    second = loader.download_schedule_data('https://b/', 'new.js', max_retries=1)
+    assert first == {'file': 'old.js'}
+    assert second == {'file': 'new.js'}
+    data_keys = [url for url, entry in loader._http_cache.items() if 'data' in entry]
+    assert data_keys == ['https://b/new.js']
+
+
+def test_cache_limits_total_cached_schedules():
+    loader = _bare_loader()
+    loader.session = _RevisionClient()
+    for i in range(20):
+        loader.download_schedule_data(f'https://b{i}/', 'f.js', max_retries=1)
+    data_keys = [url for url, entry in loader._http_cache.items() if 'data' in entry]
+    assert len(data_keys) == DataLoader.MAX_CACHED_SCHEDULES
